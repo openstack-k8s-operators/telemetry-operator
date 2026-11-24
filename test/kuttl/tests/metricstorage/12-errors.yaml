@@ -1,0 +1,6 @@
+# OpenStack Lightspeed is no longer deployed, so the openstack-lightspeed
+# dashboard must be removed.
+apiVersion: perses.dev/v1alpha1
+kind: PersesDashboard
+metadata:
+  name: openstack-lightspeed

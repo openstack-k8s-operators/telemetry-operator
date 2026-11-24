@@ -1254,6 +1254,49 @@ func (r *MetricStorageReconciler) createOVSDBServerNBScrapeConfig(
 	)
 }
 
+// openStackLightspeedServiceLabels select the OpenStack Lightspeed metrics
+// services, whose presence in the OpenStackLightspeedNamespace indicates that
+// OpenStack Lightspeed is deployed.
+var openStackLightspeedServiceLabels = map[string]string{
+	"metrics": "enabled",
+	"service": "lightspeed-app-server",
+}
+
+// openStackLightspeedMetricsPortName is the name of the OpenStack Lightspeed
+// metrics services port scraped by Prometheus.
+const openStackLightspeedMetricsPortName = "https"
+
+// listOpenStackLightspeedServices returns the OpenStack Lightspeed metrics
+// services in the namespace configured in the MetricStorage.
+func listOpenStackLightspeedServices(
+	ctx context.Context,
+	instance *telemetryv1.MetricStorage,
+	helper *helper.Helper,
+) (*corev1.ServiceList, error) {
+	serviceList := &corev1.ServiceList{}
+	listOpts := []client.ListOption{
+		client.InNamespace(instance.Spec.OpenStackLightspeedNamespace),
+		client.MatchingLabels(openStackLightspeedServiceLabels),
+	}
+	if err := helper.GetClient().List(ctx, serviceList, listOpts...); err != nil {
+		return nil, err
+	}
+	return serviceList, nil
+}
+
+// hasServicePort returns whether any of the services exposes a port with the
+// given name.
+func hasServicePort(services []corev1.Service, portName string) bool {
+	for _, svc := range services {
+		for _, port := range svc.Spec.Ports {
+			if port.Name == portName {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // createOpenStackLightspeedScrapeConfig creates a scrape configuration for OpenStack Lightspeed metrics.
 // It creates a ConfigMap with the service.beta.openshift.io/inject-cabundle annotation so that the
 // OpenShift service CA operator populates it with the CA cert used by the Lightspeed serving cert,
@@ -1267,16 +1310,7 @@ func (r *MetricStorageReconciler) createOpenStackLightspeedScrapeConfig(
 ) error {
 	Log := r.GetLogger(ctx)
 
-	labelSelector := map[string]string{
-		"metrics": "enabled",
-		"service": "lightspeed-app-server",
-	}
-	serviceList := &corev1.ServiceList{}
-	listOpts := []client.ListOption{
-		client.InNamespace(instance.Spec.OpenStackLightspeedNamespace),
-		client.MatchingLabels(labelSelector),
-	}
-	err := helper.GetClient().List(ctx, serviceList, listOpts...)
+	serviceList, err := listOpenStackLightspeedServices(ctx, instance, helper)
 	if err != nil {
 		Log.Info(fmt.Sprintf("Cannot get OpenStack Lightspeed metrics services. Scrape configs not created. Error: %s", err))
 		return nil
@@ -1374,7 +1408,7 @@ func (r *MetricStorageReconciler) createOpenStackLightspeedScrapeConfig(
 	openStackLightspeedCfgName := fmt.Sprintf("%s-openstack-lightspeed", telemetry.ServiceName)
 	return r.createServiceScrapeConfigFromLabelSelector(
 		ctx, instance, helper, serviceLabels, instance.Spec.OpenStackLightspeedNamespace,
-		labelSelector, "https", openStackLightspeedCfgName, "OpenStack Lightspeed",
+		openStackLightspeedServiceLabels, openStackLightspeedMetricsPortName, openStackLightspeedCfgName, "OpenStack Lightspeed",
 		metricstorage.ScrapeConfigOpenStackLightspeed,
 	)
 }
@@ -1617,6 +1651,18 @@ func (r *MetricStorageReconciler) createDashboardObjects(ctx context.Context, in
 		skippedDashboards[dashboards.OpenstackCeilometerIpmiName] = true
 	} else if len(connectionInfo) == 0 {
 		disabledDashboards[dashboards.OpenstackCeilometerIpmiName] = true
+	}
+	// Likewise, the openstack-lightspeed dashboard is only created when the
+	// OpenStack Lightspeed metrics services are found, i.e. when OpenStack
+	// Lightspeed is deployed, and is left as is if they cannot be listed. As
+	// for the Lightspeed scrape config, the services must expose the metrics
+	// port, otherwise the dashboard would have no data.
+	lightspeedServices, err := listOpenStackLightspeedServices(ctx, instance, helper)
+	if err != nil {
+		Log.Info(fmt.Sprintf("Cannot get OpenStack Lightspeed metrics services. Lightspeed dashboard not reconciled. Error: %s", err))
+		skippedDashboards[dashboards.OpenstackLightspeedName] = true
+	} else if !hasServicePort(lightspeedServices.Items, openStackLightspeedMetricsPortName) {
+		disabledDashboards[dashboards.OpenstackLightspeedName] = true
 	}
 
 	builders := dashboards.PersesDashboards()
@@ -1991,6 +2037,34 @@ func (r *MetricStorageReconciler) SetupWithManager(ctx context.Context, mgr ctrl
 		return result
 	}
 
+	// OpenStack Lightspeed is deployed in its own namespace, so its metrics
+	// services are mapped to the MetricStorages, in any namespace, configured
+	// to discover them there. This creates the Lightspeed scrape config and
+	// dashboard when OpenStack Lightspeed is deployed after the MetricStorage,
+	// and removes the dashboard when OpenStack Lightspeed is removed.
+	lightspeedServiceWatchFn := func(ctx context.Context, o client.Object) []reconcile.Request {
+		labels := o.GetLabels()
+		for k, v := range openStackLightspeedServiceLabels {
+			if labels[k] != v {
+				return nil
+			}
+		}
+		metricStorages := &telemetryv1.MetricStorageList{}
+		if err := r.List(ctx, metricStorages); err != nil {
+			Log.Error(err, "Unable to retrieve MetricStorage CRs")
+			return nil
+		}
+		result := []reconcile.Request{}
+		for _, cr := range metricStorages.Items {
+			if cr.Spec.OpenStackLightspeedNamespace != o.GetNamespace() {
+				continue
+			}
+			Log.Info(fmt.Sprintf("OpenStack Lightspeed metrics service %s changed, reconciling MetricStorage CR %s", o.GetName(), cr.Name))
+			result = append(result, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(&cr)})
+		}
+		return result
+	}
+
 	reconcileAllMetricStoragesWatchFn := func(_ context.Context, o client.Object) []reconcile.Request {
 		result := []reconcile.Request{}
 
@@ -2092,6 +2166,8 @@ func (r *MetricStorageReconciler) SetupWithManager(ctx context.Context, mgr ctrl
 			handler.EnqueueRequestsFromMapFunc(prometheusServiceWatchFn)).
 		Watches(&corev1.Service{},
 			handler.EnqueueRequestsFromMapFunc(metricsServiceWatchFn)).
+		Watches(&corev1.Service{},
+			handler.EnqueueRequestsFromMapFunc(lightspeedServiceWatchFn)).
 		Watches(
 			&corev1.Secret{},
 			handler.EnqueueRequestsFromMapFunc(r.findObjectsForSrc),

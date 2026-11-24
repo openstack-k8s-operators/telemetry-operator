@@ -1,0 +1,21 @@
+# Simulate the removal of OpenStack Lightspeed by deleting the Lightspeed
+# metrics service created in step 07. The operator watches the service, so the
+# openstack-lightspeed dashboard is removed without waiting for an unrelated
+# reconcile. Removing the Lightspeed scrape config is out of scope.
+#
+# The stand-in lightspeed-access ClusterRole created in step 07, if any, and
+# the ClusterRoleBinding the operator created for this namespace are deleted
+# too, as they are cluster-scoped and would otherwise outlive the test. Only
+# the labeled stand-in is deleted, never a role installed by OpenStack
+# Lightspeed.
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+delete:
+  - apiVersion: v1
+    kind: Service
+    name: lightspeed-app-server-metrics
+commands:
+  - script: |
+      set -e
+      oc delete clusterrole -l kuttl.telemetry.openstack.org/stand-in=true --ignore-not-found
+      oc delete clusterrolebinding lightspeed-access-$NAMESPACE --ignore-not-found

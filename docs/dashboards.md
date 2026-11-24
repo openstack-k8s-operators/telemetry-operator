@@ -106,7 +106,7 @@ A dashboard is only populated when the services it gets its metrics from are dep
 | `openstack-network-traffic` | OpenStack / VMs Network Traffic | Ceilometer enabled, and the `telemetry` service on the compute nodesets |
 | `openstack-rabbitmq` | OpenStack / RabbitMQ | RabbitMQ clusters in the control plane |
 | `openstack-ceilometer-ipmi` | OpenStack / Compute Power Monitoring / Ceilometer IPMI | `telemetry-power-monitoring` service on at least one dataplane nodeset. The dashboard is only created when it is deployed. |
-| `openstack-lightspeed` | OpenStack / Lightspeed | OpenStack Lightspeed deployed in `openStackLightspeedNamespace` |
+| `openstack-lightspeed` | OpenStack / Lightspeed | OpenStack Lightspeed deployed in `openStackLightspeedNamespace`. The dashboard is only created when its metrics services (labels `metrics=enabled` and `service=lightspeed-app-server`, with an `https` port) are found there, and is removed when they are gone. |
 
 ### Known limitation: DPDK and SR-IOV panels
 

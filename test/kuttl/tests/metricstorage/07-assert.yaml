@@ -1,8 +1,10 @@
 # Dashboards are re-enabled at step 06 with the power-monitoring EDPM resources
-# deployed, so the full set of managed Perses objects must exist: the
-# datasource and every dashboard in the operator's registry, including
-# ceilometer-ipmi, which is only created when a nodeset runs the
-# telemetry-power-monitoring service.
+# deployed, and OpenStack Lightspeed is simulated at step 07, so the full set
+# of managed Perses objects must exist: the datasource and every dashboard in
+# the operator's registry, including ceilometer-ipmi, which is only created
+# when a nodeset runs the telemetry-power-monitoring service, and
+# openstack-lightspeed, which is only created when the OpenStack Lightspeed
+# metrics services are found.
 #
 # Each dashboard is asserted with its display name, its service label and its
 # controller reference, so the test fails if a definition is rejected by the
@@ -136,3 +138,25 @@ metadata:
 spec:
   display:
     name: OpenStack / Compute Power Monitoring / Ceilometer IPMI
+---
+# Step 07 also runs the Lightspeed scrape config path. Assert its outputs
+# directly, rather than relying on the dashboards being reconciled after the
+# scrape configs: the ScrapeConfig and the ClusterRoleBinding of the metrics
+# ServiceAccount, whose name depends on the test namespace.
+apiVersion: monitoring.rhobs/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: telemetry-openstack-lightspeed
+  ownerReferences:
+  - kind: MetricStorage
+    name: telemetry-kuttl
+    controller: true
+---
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+commands:
+  - script: |
+      set -e
+      [ "$(oc get clusterrolebinding lightspeed-access-$NAMESPACE \
+        -o jsonpath='{.roleRef.name} {.subjects[0].kind}/{.subjects[0].namespace}/{.subjects[0].name}')" \
+        = "lightspeed-access ServiceAccount/$NAMESPACE/openstack-lightspeed-metrics" ]
