@@ -22,6 +22,7 @@ import (
 	tls "github.com/openstack-k8s-operators/lib-common/modules/common/tls"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/util"
 	obov1 "github.com/rhobs/observability-operator/pkg/apis/monitoring/v1alpha1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -134,6 +135,58 @@ type Aetos struct {
 	Image string `json:"image"`
 }
 
+// TracingObjectStorageSpec defines the object storage used by the Tempo tracing database
+type TracingObjectStorageSpec struct {
+	// Secret for object storage authentication.
+	// Name of a secret in the same namespace as the MetricStorage custom resource.
+	// Type needs to be one of: s3, azure, gcs
+	//
+	// +kubebuilder:validation:Optional
+	Secret ObjectStorageSecretSpec `json:"secret"`
+
+	// TLS configuration for reaching the object storage endpoint.
+	//
+	// +kubebuilder:validation:Optional
+	TLS *ObjectStorageTLSSpec `json:"tls,omitempty"`
+}
+
+// TracingStack defines the options for a Tempo tracing database (TempoStack)
+type TracingStack struct {
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default=false
+	// +operator-sdk:csv:customresourcedefinitions:type=spec,xDescriptors={"urn:alm:descriptor:com.tectonic.ui:booleanSwitch"}
+	// Enabled - Whether a Tempo tracing database should be deployed and managed
+	Enabled *bool `json:"enabled"`
+
+	// Object storage configuration passed to the TempoStack
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default={secret: {name: "tracing-tempo-s3", type: "s3"}}
+	Storage TracingObjectStorageSpec `json:"storage"`
+
+	// StorageClassName used for the Tempo persistent volumes (WAL)
+	// +kubebuilder:validation:Optional
+	StorageClassName string `json:"storageClassName,omitempty"`
+
+	// StorageSize for the Tempo persistent volumes (WAL)
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default="10Gi"
+	StorageSize resource.Quantity `json:"storageSize"`
+
+	// Retention defines how long traces are kept in the storage
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default="48h"
+	Retention metav1.Duration `json:"retention"`
+
+	// JaegerQueryEnabled enables the Jaeger query UI in the TempoStack query-frontend
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:default=true
+	JaegerQueryEnabled bool `json:"jaegerQueryEnabled"`
+
+	// +kubebuilder:validation:Optional
+	// NodeSelector to target subset of worker nodes running the Tempo components
+	NodeSelector *map[string]string `json:"nodeSelector,omitempty"`
+}
+
 // MetricStorageSpec defines the desired state of MetricStorage
 type MetricStorageSpec struct {
 	MetricStorageSpecBase `json:",inline"`
@@ -193,6 +246,13 @@ type MetricStorageSpecBase struct {
 	// +nullable
 	CustomMonitoringStack *obov1.MonitoringStackSpec `json:"customMonitoringStack,omitempty"`
 
+	// TracingStack allows to deploy a Tempo tracing database (TempoStack).
+	// Tracing is deployed only when tracingStack.enabled is true.
+	// Requires the Tempo Operator.
+	// +kubebuilder:validation:Optional
+	// +nullable
+	TracingStack *TracingStack `json:"tracingStack,omitempty"`
+
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=spec
 	// TLS - Parameters related to the Prometheus TLS
@@ -234,6 +294,10 @@ type MetricStorageStatus struct {
 	NetworkAttachments map[string]string `json:"networkAttachments,omitempty"`
 	// ApplicationCredentialSecret - the AC secret Aetos is currently consuming
 	ApplicationCredentialSecret string `json:"applicationCredentialSecret,omitempty"`
+	// TracingOTLPGRPCEndpoint - in-cluster OTLP gRPC endpoint of the Tempo distributor
+	TracingOTLPGRPCEndpoint string `json:"tracingOtlpGrpcEndpoint,omitempty"`
+	// TracingOTLPHTTPEndpoint - in-cluster OTLP HTTP endpoint of the Tempo distributor
+	TracingOTLPHTTPEndpoint string `json:"tracingOtlpHttpEndpoint,omitempty"`
 }
 
 //+kubebuilder:object:root=true

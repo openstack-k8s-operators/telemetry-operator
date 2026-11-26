@@ -222,6 +222,7 @@ func (r *MetricStorageReconciler) Reconcile(ctx context.Context, req ctrl.Reques
 		condition.UnknownCondition(telemetryv1.AetosReadyCondition, condition.InitReason, telemetryv1.AetosReadyInitMessage),
 		condition.UnknownCondition(telemetryv1.AetosKeystoneServiceReadyCondition, condition.InitReason, telemetryv1.AetosKeystoneServiceReadyInitMessage),
 		condition.UnknownCondition(telemetryv1.AetosKeystoneEndpointReadyCondition, condition.InitReason, telemetryv1.AetosKeystoneEndpointReadyInitMessage),
+		condition.UnknownCondition(telemetryv1.TempoStackReadyCondition, condition.InitReason, telemetryv1.TempoStackReadyInitMessage),
 		condition.UnknownCondition(condition.InputReadyCondition, condition.InitReason, condition.InputReadyInitMessage),
 		condition.UnknownCondition(condition.TLSInputReadyCondition, condition.InitReason, condition.InputReadyInitMessage),
 		condition.UnknownCondition(condition.NetworkAttachmentsReadyCondition, condition.InitReason, condition.NetworkAttachmentsReadyInitMessage),
@@ -1159,6 +1160,12 @@ func (r *MetricStorageReconciler) reconcileNormal(
 
 	// when job passed, mark NetworkAttachmentsReadyCondition ready
 	instance.Status.Conditions.MarkTrue(condition.NetworkAttachmentsReadyCondition, condition.NetworkAttachmentsReadyMessage)
+
+	// Deploy (or remove) the tracing stack. Done last so a missing Tempo
+	// Operator doesn't block the metrics part of MetricStorage.
+	if res, err := r.reconcileTracingStack(ctx, instance, helper, eventHandler, serviceLabels); err != nil || (res != ctrl.Result{}) {
+		return res, err
+	}
 
 	// Late phase of the AC split pattern: remove old AC secret finalizer
 	// and update status only after all sub-conditions are true.
