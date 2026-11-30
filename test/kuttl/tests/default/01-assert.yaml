@@ -191,11 +191,19 @@ status:
   conditions:
     - type: Ready
       status: "True"
+    - type: AetosKeystoneEndpointReady
+      status: "True"
+    - type: AetosKeystoneServiceReady
+      status: "True"
+    - type: AetosReady
+      status: "True"
     - type: DashboardDatasourceReady
       status: "True"
     - type: DashboardDefinitionReady
       status: "True"
     - type: DashboardPrometheusRuleReady
+      status: "True"
+    - type: InputReady
       status: "True"
     - type: MonitoringStackReady
       status: "True"
