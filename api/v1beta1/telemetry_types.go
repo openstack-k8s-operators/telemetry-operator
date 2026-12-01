@@ -206,20 +206,6 @@ type MetricStorageSectionCore struct {
 	MetricStorageSpecCore `json:",inline"`
 }
 
-// DeepCopyIntoSection copies a MetricStorageSectionCore into a
-// MetricStorageSection, handling the cross-type copy between
-// MetricStorageSpecCore (no image) and MetricStorageSpec (with image).
-func (in *MetricStorageSectionCore) DeepCopyIntoSection(out *MetricStorageSection) {
-	if in.Enabled != nil {
-		enabled := *in.Enabled
-		out.Enabled = &enabled
-	} else {
-		out.Enabled = nil
-	}
-	in.MetricStorageSpecBase.DeepCopyInto(&out.MetricStorageSpecBase)
-	in.Aetos.DeepCopyInto(&out.Aetos.AetosCore)
-}
-
 // LoggingSection defines the desired state of the logging service
 type LoggingSection struct {
 	// +kubebuilder:validation:Optional
