@@ -4,6 +4,7 @@ metadata:
   labels:
     service: metricStorage
   name: openstack-observability-nodes-status
+  # Change to the control-plane namespace (for example, openstack2).
   namespace: openstack
 spec:
   groups:
@@ -16,7 +17,8 @@ spec:
             severity: warning
           annotations:
             summary: Node is not available
-            description: Node exporter on {{ $labels.fqdn }} is not responding. The node may be down, unreachable, or the node exporter service may have failed.
+            description: Node exporter on {{ $labels.fqdn }} ({{ $labels.instance }}) is not responding. The node may be down, unreachable, or the node exporter service may have failed.
+            runbook_url: https://github.com/openstack-k8s-operators/telemetry-operator/blob/main/docs/runbooks/edpm/EdpmNodeDown.md#edpmnodedown
         - alert: EdpmNodeDown
           expr: |
             up{job=~".*telemetry-node-exporter-tls"} != 1
@@ -25,7 +27,8 @@ spec:
             severity: critical
           annotations:
             summary: Node is not available
-            description: Node exporter on {{ $labels.fqdn }} is not responding. The node may be down, unreachable, or the node exporter service may have failed.
+            description: Node exporter on {{ $labels.fqdn }} ({{ $labels.instance }}) is not responding. The node may be down, unreachable, or the node exporter service may have failed.
+            runbook_url: https://github.com/openstack-k8s-operators/telemetry-operator/blob/main/docs/runbooks/edpm/EdpmNodeDown.md#edpmnodedown
     - name: openstack-observability.nodes.health
       rules:
         # Disk usage alerts
