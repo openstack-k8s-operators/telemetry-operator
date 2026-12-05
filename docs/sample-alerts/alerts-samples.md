@@ -1,6 +1,6 @@
 # Alertmanager sample rules
 
-This document outlines the custom Alertmanager alerting rules for monitoring an OpenStack deployment running on top of an OpenShift cluster. The sample alerts are divided into two main groups: services status alerts and nodes status alerts.
+This document outlines the custom Alertmanager alerting rules for monitoring an OpenStack deployment running on top of an OpenShift cluster. The sample alerts are divided into three main groups: services status alerts, nodes status alerts, and instances status alerts.
 
 > **NOTE:** The samples provided in this document are intended as examples for guidance only. You should review and adapt them to fit the specific metrics, labels, and operational context of your environment. Thresholds for resource utilization, in particular, may need significant tuning based on your workload patterns and capacity planning.
 
@@ -12,7 +12,9 @@ This group of alerts monitors the availability of core OpenStack services. These
 
 This group of alerts monitors the fundamental compute and resources managed by the OpenStack deployment. These alerts help prevent service degradation by providing early warnings about resource exhaustion.
 
-## Other AlertmanagerConfig Resources
+## OpenStack Observability Instances Status Alerts
+
+This group of alerts monitors the virtual machine instances deployed by OpenStack. These alerts are for monitoring the health of the workload itself.
 
 ### Email Notifications (`alertmanager-config-email.yaml`)
 

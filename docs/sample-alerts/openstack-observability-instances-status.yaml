@@ -1,0 +1,25 @@
+apiVersion: monitoring.rhobs/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    service: metricStorage
+  name: openstack-observability-instances-status
+  namespace: openstack
+spec:
+  groups:
+    - name: openstack-observability.instances.status
+      rules:
+        - alert: InstanceCrashed
+          ## IMPORTANT - This alert is unlikely to fire in an unmodified RHOSO environment.
+          ## See runbook for details.
+          # Ceilometer reports the libvirt domain state: 6 is VIR_DOMAIN_CRASHED.
+          expr: ceilometer_power_state == 6
+          labels:
+            severity: critical
+          annotations:
+            summary: OpenStack instance has crashed
+            description: >-
+              Instance {{ $labels.resource_name }} ({{ $labels.resource }}) in
+              project {{ $labels.project_name }} ({{ $labels.project }}) on
+              {{ $labels.fqdn }} is reporting a crashed power state.
+            runbook_url: https://github.com/openstack-k8s-operators/telemetry-operator/blob/main/docs/runbooks/instance/InstanceCrashed.md
