@@ -1117,15 +1117,31 @@ func (r *MetricStorageReconciler) createComputeScrapeConfig(
 	}
 
 	fullServiceNameTLS := fmt.Sprintf("%s-%s-tls", telemetry.ServiceName, exporterName)
-	desiredScrapeConfigTLS := metricstorage.ScrapeConfig(
-		instance,
-		serviceLabels,
-		targetsTLS,
-		true,
-	)
-	err = r.createServiceScrapeConfig(ctx, instance, Log, exporterName, fullServiceNameTLS, desiredScrapeConfigTLS)
-	if err != nil {
-		return err
+	if instance.Spec.PrometheusTLS.CaBundleSecretName != "" {
+		desiredScrapeConfigTLS := metricstorage.ScrapeConfig(
+			instance,
+			serviceLabels,
+			targetsTLS,
+			true,
+		)
+		err = r.createServiceScrapeConfig(ctx, instance, Log, exporterName, fullServiceNameTLS, desiredScrapeConfigTLS)
+		if err != nil {
+			return err
+		}
+	} else {
+		// Without a CA bundle there is no valid tlsConfig CA reference, and
+		// the prometheus operator rejects the ScrapeConfig with
+		// "resource name may not be empty". Remove a leftover from a
+		// config that previously had PrometheusTLS enabled.
+		scrapeConfigTLS := &monv1alpha1.ScrapeConfig{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      fullServiceNameTLS,
+				Namespace: instance.Namespace,
+			},
+		}
+		if _, err := utils.EnsureDeleted(ctx, helper, scrapeConfigTLS); err != nil {
+			return err
+		}
 	}
 
 	return nil
