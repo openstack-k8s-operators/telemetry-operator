@@ -150,7 +150,7 @@ func AodhStatefulSet(
 	evaluatorContainer := corev1.Container{
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         []string{"/usr/bin/aodh-evaluator"},
-		Args:            []string{"--logfile", "/dev/stdout"},
+		Args:            []string{"--log-file", "/dev/stdout"},
 		Image:           instance.Spec.Aodh.EvaluatorImage,
 		Name:            "aodh-evaluator",
 		SecurityContext: pod.RestrictiveSecurityContext(users.AodhUID, users.AodhGID),
@@ -161,7 +161,7 @@ func AodhStatefulSet(
 	notifierContainer := corev1.Container{
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         []string{"/usr/bin/aodh-notifier"},
-		Args:            []string{"--logfile", "/dev/stdout"},
+		Args:            []string{"--log-file", "/dev/stdout"},
 		Image:           instance.Spec.Aodh.NotifierImage,
 		Name:            "aodh-notifier",
 		SecurityContext: pod.RestrictiveSecurityContext(users.AodhUID, users.AodhGID),
@@ -172,7 +172,7 @@ func AodhStatefulSet(
 	listenerContainer := corev1.Container{
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         []string{"/usr/bin/aodh-listener"},
-		Args:            []string{"--logfile", "/dev/stdout"},
+		Args:            []string{"--log-file", "/dev/stdout"},
 		Image:           instance.Spec.Aodh.ListenerImage,
 		Name:            "aodh-listener",
 		SecurityContext: pod.RestrictiveSecurityContext(users.AodhUID, users.AodhGID),

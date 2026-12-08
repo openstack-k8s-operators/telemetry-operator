@@ -16,19 +16,19 @@ spec:
     - /usr/sbin/httpd
     name: aodh-api
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-evaluator
     name: aodh-evaluator
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-notifier
     name: aodh-notifier
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-listener
@@ -73,19 +73,19 @@ spec:
         - /usr/sbin/httpd
         name: aodh-api
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-evaluator
         name: aodh-evaluator
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-notifier
         name: aodh-notifier
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-listener

@@ -27,7 +27,7 @@ spec:
   - args:
     - --polling-namespaces
     - central
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/ceilometer-polling
@@ -38,7 +38,7 @@ spec:
         - /var/lib/openstack/bin/centralhealth.py
     name: ceilometer-central-agent
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/ceilometer-agent-notification
@@ -98,13 +98,13 @@ spec:
       - args:
         - --polling-namespaces
         - central
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/ceilometer-polling
         name: ceilometer-central-agent
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/ceilometer-agent-notification
@@ -259,19 +259,19 @@ spec:
     - /usr/sbin/httpd
     name: aodh-api
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-evaluator
     name: aodh-evaluator
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-notifier
     name: aodh-notifier
   - args:
-    - --logfile
+    - --log-file
     - /dev/stdout
     command:
     - /usr/bin/aodh-listener
@@ -315,19 +315,19 @@ spec:
         - /usr/sbin/httpd
         name: aodh-api
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-evaluator
         name: aodh-evaluator
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-notifier
         name: aodh-notifier
       - args:
-        - --logfile
+        - --log-file
         - /dev/stdout
         command:
         - /usr/bin/aodh-listener

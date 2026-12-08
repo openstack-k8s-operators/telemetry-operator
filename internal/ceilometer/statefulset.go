@@ -126,7 +126,7 @@ func StatefulSet(
 	centralAgentContainer := corev1.Container{
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         []string{"/usr/bin/ceilometer-polling"},
-		Args:            []string{"--polling-namespaces", "central", "--logfile", "/dev/stdout"},
+		Args:            []string{"--polling-namespaces", "central", "--log-file", "/dev/stdout"},
 		Image:           instance.Spec.CentralImage,
 		Name:            "ceilometer-central-agent",
 		SecurityContext: pod.RestrictiveSecurityContext(users.CeilometerUID, users.CeilometerGID),
@@ -137,7 +137,7 @@ func StatefulSet(
 	notificationAgentContainer := corev1.Container{
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		Command:         []string{"/usr/bin/ceilometer-agent-notification"},
-		Args:            []string{"--logfile", "/dev/stdout"},
+		Args:            []string{"--log-file", "/dev/stdout"},
 		Image:           instance.Spec.NotificationImage,
 		Name:            "ceilometer-notification-agent",
 		SecurityContext: pod.RestrictiveSecurityContext(users.CeilometerUID, users.CeilometerGID),

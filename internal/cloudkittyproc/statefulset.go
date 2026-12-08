@@ -97,7 +97,7 @@ func StatefulSet(
 						{
 							Name:            ComponentName,
 							Command:         []string{"/usr/bin/cloudkitty-processor"},
-							Args:            []string{"--logfile", "/dev/stdout"},
+							Args:            []string{"--log-file", "/dev/stdout"},
 							Image:           instance.Spec.ContainerImage,
 							SecurityContext: pod.RestrictiveSecurityContext(users.CloudkittyUID, users.CloudkittyGID),
 							Env:             env.MergeEnvs([]corev1.EnvVar{}, envVars),
