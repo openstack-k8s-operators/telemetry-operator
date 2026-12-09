@@ -1,0 +1,36 @@
+- name: Apply S2I telemetry images to OpenStackVersion before the minor update
+  hosts: "{{ cifmw_target_hook_host | default('localhost') }}"
+  gather_facts: false
+  environment:
+    KUBECONFIG: "{{ cifmw_openshift_kubeconfig }}"
+    PATH: "{{ cifmw_path }}"
+  vars:
+    _s2i_patch: >-
+      {{ {'metadata': {'annotations':
+          {'core.openstack.org/skip-custom-images-validation': 'true'}},
+          'spec': {'customContainerImages':
+          s2i_content_provider_os_custom_container_images}} | to_json }}
+  tasks:
+    # Failing loudly is deliberate: without the s2i images the update would
+    # run with the DLRN images instead of the s2i build under test.
+    - name: Fail when S2I images are missing
+      ansible.builtin.fail:
+        msg: "s2i_content_provider_os_custom_container_images is empty; the s2i-openstack-container-content-provider dependency did not export images"
+      when: s2i_content_provider_os_custom_container_images | default({}) | length == 0
+    # The webhook denies a targetVersion bump whose customContainerImages
+    # equal the ones tracked for the previous version, and the controller
+    # copies spec.customContainerImages into TrackedCustomImages on every
+    # reconcile — so images patched here are already tracked when
+    # update_services bumps targetVersion. Bumping targetVersion from this
+    # hook is not an option either: at pre_update time the operator still
+    # runs the old OPENSTACK_RELEASE_VERSION (ci-framework flips it to the
+    # update target only in the later "Update repos" play), so
+    # status.availableVersion is the already-deployed version. The
+    # skip-custom-images-validation annotation lets the bump pass; the
+    # operator removes it once the update completes.
+    - name: Patch OpenStackVersion customContainerImages with S2I images
+      ansible.builtin.shell: >
+        oc patch openstackversions controlplane
+        --namespace={{ cifmw_openstack_namespace | default('openstack') }}
+        --type merge
+        -p '{{ _s2i_patch }}'
