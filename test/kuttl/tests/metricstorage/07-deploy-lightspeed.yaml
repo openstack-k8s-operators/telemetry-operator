@@ -1,0 +1,58 @@
+# Simulate an OpenStack Lightspeed deployment, so that the openstack-lightspeed
+# dashboard is created. The Lightspeed metrics service is created in the test
+# namespace, which is set as the MetricStorage openStackLightspeedNamespace.
+apiVersion: v1
+kind: Service
+metadata:
+  name: lightspeed-app-server-metrics
+  labels:
+    metrics: enabled
+    service: lightspeed-app-server
+spec:
+  ports:
+  - name: https
+    port: 8443
+    protocol: TCP
+    targetPort: 8443
+  selector:
+    service: lightspeed-app-server
+---
+# The test namespace differs depending on how kuttl is run, so it cannot be
+# hardcoded in the MetricStorage. This runs in its own step, after the
+# MetricStorage is recreated in step 06, as kuttl runs the step commands
+# before applying the step objects.
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      oc patch -n $NAMESPACE metricstorage telemetry-kuttl --type merge \
+        -p "{\"spec\":{\"openStackLightspeedNamespace\":\"$NAMESPACE\"}}"
+  # The Lightspeed metrics service also makes the operator run the Lightspeed
+  # scrape config path, which binds the lightspeed-access ClusterRole provided
+  # by OpenStack Lightspeed to the metrics ServiceAccount. Without that role,
+  # the operator cannot create the ClusterRoleBinding (it has no bind
+  # permission, so the apiserver checks the role rules against its own), the
+  # reconcile fails before the dashboards are reconciled, and the dashboard is
+  # never created. A stand-in role is created, with the rules the operator
+  # holds for it, unless the role already exists because OpenStack Lightspeed
+  # is installed in the cluster. It is labeled so that step 12 only deletes
+  # the stand-in, as it is cluster-scoped and the suite uses skipDelete. It is
+  # created rather than applied, so that if the existence check fails for
+  # another reason, an existing role is never relabeled.
+  - script: |
+      set -e
+      if ! oc get clusterrole lightspeed-access >/dev/null 2>&1; then
+        oc create -f - <<EOF
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRole
+      metadata:
+        name: lightspeed-access
+        labels:
+          kuttl.telemetry.openstack.org/stand-in: "true"
+      rules:
+      - nonResourceURLs:
+        - /ls-access
+        verbs:
+        - get
+      EOF
+      fi

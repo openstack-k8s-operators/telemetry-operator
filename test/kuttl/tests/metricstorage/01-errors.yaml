@@ -5,6 +5,13 @@ kind: PersesDashboard
 metadata:
   name: openstack-ceilometer-ipmi
 ---
+# OpenStack Lightspeed is not deployed (no Lightspeed metrics services), so
+# the openstack-lightspeed dashboard must not be created.
+apiVersion: perses.dev/v1alpha1
+kind: PersesDashboard
+metadata:
+  name: openstack-lightspeed
+---
 # The legacy ConfigMap-based dashboard artifacts pre-created in step 00 are
 # removed by the operator once the MetricStorage is reconciled.
 apiVersion: v1
