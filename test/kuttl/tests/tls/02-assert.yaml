@@ -67,7 +67,7 @@ spec:
       command:
         - /usr/bin/aodh-evaluator
       args:
-        - --logfile
+        - --log-file
         - /dev/stdout
       volumeMounts:
         - mountPath: /etc/aodh/aodh.conf
@@ -94,7 +94,7 @@ spec:
       command:
         - /usr/bin/aodh-notifier
       args:
-        - --logfile
+        - --log-file
         - /dev/stdout
       volumeMounts:
         - mountPath: /etc/aodh/aodh.conf
@@ -117,7 +117,7 @@ spec:
       command:
         - /usr/bin/aodh-listener
       args:
-        - --logfile
+        - --log-file
         - /dev/stdout
       volumeMounts:
         - mountPath: /etc/aodh/aodh.conf
@@ -152,7 +152,7 @@ spec:
       args:
         - --polling-namespaces
         - central
-        - --logfile
+        - --log-file
         - /dev/stdout
       command:
         - /usr/bin/ceilometer-polling
@@ -183,7 +183,7 @@ spec:
           subPath: tls-ca-bundle.pem
     - name: ceilometer-notification-agent
       args:
-        - --logfile
+        - --log-file
         - /dev/stdout
       command:
         - /usr/bin/ceilometer-agent-notification
