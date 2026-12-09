@@ -24,7 +24,6 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	k8s_errors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -311,11 +310,6 @@ func (r *LoggingReconciler) generateComputeServiceConfig(
 	}
 
 	customData := map[string]string{}
-	cacert := r.retrieveOpenshiftCA(ctx)
-	if cacert != nil {
-		customData["ca-openshift.crt"] = string(cacert)
-	}
-
 	secrets := []util.Template{
 		// Secret
 		{
@@ -329,20 +323,6 @@ func (r *LoggingReconciler) generateComputeServiceConfig(
 		},
 	}
 	return secret.EnsureSecrets(ctx, h, instance, secrets, envVars)
-}
-
-func (r *LoggingReconciler) retrieveOpenshiftCA(ctx context.Context) []byte {
-	namespacedName := types.NamespacedName{
-		Name:      "signing-key",
-		Namespace: "openshift-service-ca",
-	}
-	instance := &corev1.Secret{}
-	err := r.Get(ctx, namespacedName, instance)
-	if err != nil {
-		// No Openshift CA secret in the cluster
-		return nil
-	}
-	return instance.Data["tls.crt"]
 }
 
 // createHashOfInputHashes - creates a hash of hashes which gets added to the resources which requires a restart
