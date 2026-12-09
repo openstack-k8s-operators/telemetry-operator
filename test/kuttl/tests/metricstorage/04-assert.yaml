@@ -6,6 +6,9 @@ metadata:
   name: prometheus-telemetry-kuttl-0
 status:
   containerStatuses:
+  - name: aetos
+    ready: true
+    started: true
   - name: config-reloader
     ready: true
     started: true

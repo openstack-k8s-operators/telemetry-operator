@@ -26,6 +26,16 @@ metadata:
 apiVersion: v1
 kind: Secret
 metadata:
+  name: cert-aetos-internal-svc
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cert-aetos-public-svc
+---
+apiVersion: v1
+kind: Secret
+metadata:
   name: cert-cloudkitty-internal-svc
 ---
 apiVersion: v1
