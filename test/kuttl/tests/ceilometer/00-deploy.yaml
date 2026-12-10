@@ -1,8 +1,8 @@
 apiVersion: telemetry.openstack.org/v1beta1
 kind: Ceilometer
-metadata:
+metadataaaaaa:
   name: telemetry-kuttl
-spec:
+specaaaa:
   secret: osp-secret
   mysqldExporterEnabled: true
   ksmEnabled: true
