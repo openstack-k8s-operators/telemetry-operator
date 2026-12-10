@@ -12,6 +12,11 @@ spec:
         - alert: EdpmNodeDown
           expr: |
             up{job=~".*telemetry-node-exporter-tls"} != 1
+          # With the default 30s scrape and evaluation intervals, this requires the
+          # failure to be seen on two consecutive evaluations (two scrapes). If you
+          # raise the scrape interval, set this to at least the new interval, and
+          # keep the critical EdpmNodeDown `for:` longer than this one.
+          for: 30s
           labels:
             severity: warning
           annotations:
@@ -35,7 +40,7 @@ spec:
           record: job:iotime:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:iotime:rate_5m[1h])
           record: job:iotime:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskIoTimeHigh
+        - alert: EdpmNodeDiskIoTimeAbnormal
           expr: >-
             (abs(job:iotime:rate_5m - job:iotime:rate_5m:avg_over_time_1h) /
             job:iotime:rate_5m:stddev_over_time_1h) > 3
@@ -46,8 +51,23 @@ spec:
             summary: Disk I/O time is moderately abnormal
             description: |
               The time disk {{ $labels.device }} on {{ $labels.fqdn }} is actively spending on I/O (reads or writes) has deviated more than
-              3 standard deviations from the 1-hour average. This may indicate increasing I/O load,
-              slow operations, or unusual activity patterns. Alert has been active for at least 10 minutes.
+              3 standard deviations, above or below, from the 1-hour average. This may indicate a change in I/O load,
+              slow or stalled operations, or a sudden drop in I/O activity (for example, a stopped workload).
+              Alert has been active for at least 10 minutes.
+        - alert: EdpmNodeDiskIoTimeAbnormal
+          expr: >-
+            (abs(job:iotime:rate_5m - job:iotime:rate_5m:avg_over_time_1h) /
+            job:iotime:rate_5m:stddev_over_time_1h) > 6
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Disk I/O time is critically abnormal
+            description: |
+              The time disk {{ $labels.device }} on {{ $labels.fqdn }} is actively spending on I/O (reads or writes) has deviated more than
+              6 standard deviations, above or below, from the 1-hour average for at least 10 minutes. Above the average, this
+              likely indicates disk saturation, hardware failure, or stalled I/O. Below the average, I/O activity
+              has dropped sharply, for example because a workload stopped.
 
         - expr: rate(node_disk_io_time_weighted_seconds_total[5m])
           record: job:weightiotime:rate_5m
@@ -55,7 +75,7 @@ spec:
           record: job:weightiotime:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:weightiotime:rate_5m[1h])
           record: job:weightiotime:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskIoWeightedHigh
+        - alert: EdpmNodeDiskIoWeightedAbnormal
           expr: >-
             (abs(job:weightiotime:rate_5m -
             job:weightiotime:rate_5m:avg_over_time_1h) /
@@ -67,9 +87,26 @@ spec:
             summary: Disk weighted I/O time is moderately abnormal
             description: |
               The weighted disk I/O time on disk {{ $labels.device }} ({{ $labels.fqdn }}) has deviated more than
-              3 standard deviations from the 1-hour average for at least 10 minutes.
+              3 standard deviations, above or below, from the 1-hour average for at least 10 minutes.
               Weighted I/O time reflects total time and concurrency of disk operations.
-              This may indicate increasing disk load, contention, or early signs of I/O saturation.
+              This may indicate a change in disk load, contention, early signs of I/O saturation, stalled I/O,
+              or a sudden drop in I/O activity (for example, a stopped workload).
+        - alert: EdpmNodeDiskIoWeightedAbnormal
+          expr: >-
+            (abs(job:weightiotime:rate_5m -
+            job:weightiotime:rate_5m:avg_over_time_1h) /
+            job:weightiotime:rate_5m:stddev_over_time_1h) > 6
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Disk weighted I/O time is critically abnormal
+            description: |
+              The weighted disk I/O time on disk {{ $labels.device }} ({{ $labels.fqdn }}) has deviated more than
+              6 standard deviations, above or below, from the 1-hour average for at least 10 minutes.
+              Weighted I/O time reflects total time and concurrency of disk operations.
+              Above the average, this likely indicates I/O saturation, severe contention, or stalled I/O.
+              Below the average, I/O activity has dropped sharply, for example because a workload stopped.
 
         - expr: rate(node_disk_read_time_seconds_total[5m])
           record: job:disk:time:read:rate_5m
@@ -77,7 +114,7 @@ spec:
           record: job:disk:time:read:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:disk:time:read:rate_5m[1h])
           record: job:disk:time:read:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskReadLatencyHigh
+        - alert: EdpmNodeDiskReadLatencyAbnormal
           expr: >-
             (abs(job:disk:time:read:rate_5m -
             job:disk:time:read:rate_5m:avg_over_time_1h) /
@@ -91,7 +128,7 @@ spec:
               Disk {{ $labels.device }} on {{ $labels.fqdn }} is spending significantly more or less time on read operations than the 1-hour average.
               This may indicate increasing disk latency or abnormal I/O behavior.
               Value deviates more than 3 standard deviations for at least 10 minutes.
-        - alert: EdpmNodeDiskReadLatencyHigh
+        - alert: EdpmNodeDiskReadLatencyAbnormal
           expr: >-
             (abs(job:disk:time:read:rate_5m -
             job:disk:time:read:rate_5m:avg_over_time_1h) /
@@ -112,7 +149,7 @@ spec:
           record: job:disk:time:write:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:disk:time:write:rate_5m[1h])
           record: job:disk:time:write:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskWriteLatencyHigh
+        - alert: EdpmNodeDiskWriteLatencyAbnormal
           expr: >-
             (abs(job:disk:time:write:rate_5m -
             job:disk:time:write:rate_5m:avg_over_time_1h) /
@@ -123,10 +160,10 @@ spec:
           annotations:
             summary: Disk write time is moderately abnormal
             description: |
-              Disk {{ $labels.device }} on {{ $labels.fqdn }} is spending more time than usual on write operations.
+              Disk {{ $labels.device }} on {{ $labels.fqdn }} is spending significantly more or less time on write operations than the 1-hour average.
               The write time has deviated more than 3 standard deviations from the 1-hour average,
-              for at least 10 minutes. This may indicate increasing disk latency or a rising write load.
-        - alert: EdpmNodeDiskWriteLatencyHigh
+              for at least 10 minutes. This may indicate increasing disk latency, a change in write load, or stalled writes.
+        - alert: EdpmNodeDiskWriteLatencyAbnormal
           expr: >-
             (abs(job:disk:time:write:rate_5m -
             job:disk:time:write:rate_5m:avg_over_time_1h) /
@@ -147,7 +184,7 @@ spec:
           record: job:disk:ops:read:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:disk:ops:read:rate_5m[1h])
           record: job:disk:ops:read:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskReadOpsHigh
+        - alert: EdpmNodeDiskReadOpsAbnormal
           expr: >-
             (abs(job:disk:ops:read:rate_5m -
             job:disk:ops:read:rate_5m:avg_over_time_1h) /
@@ -161,7 +198,7 @@ spec:
               Disk {{ $labels.device }} on {{ $labels.fqdn }} read operations rate has deviated more than 3 standard deviations
               from the 1-hour average for at least 10 minutes. This may indicate a change
               in workload or a potential disk performance issue.
-        - alert: EdpmNodeDiskReadOpsHigh
+        - alert: EdpmNodeDiskReadOpsAbnormal
           expr: >-
             (abs(job:disk:ops:read:rate_5m -
             job:disk:ops:read:rate_5m:avg_over_time_1h) /
@@ -182,7 +219,7 @@ spec:
           record: job:disk:ops:write:rate_5m:stddev_over_time_1h
         - expr: avg_over_time(job:disk:ops:write:rate_5m[1h])
           record: job:disk:ops:write:rate_5m:avg_over_time_1h
-        - alert: EdpmNodeDiskWriteOpsHigh
+        - alert: EdpmNodeDiskWriteOpsAbnormal
           expr: >-
             (abs(job:disk:ops:write:rate_5m -
             job:disk:ops:write:rate_5m:avg_over_time_1h) /
@@ -196,7 +233,7 @@ spec:
               Disk {{ $labels.device }} on {{ $labels.fqdn }} write operations rate has deviated
               more than 3 standard deviations from the 1-hour average for at least 10 minutes.
               This may indicate unexpected disk activity, workload spikes, or application issues.
-        - alert: EdpmNodeDiskWriteOpsHigh
+        - alert: EdpmNodeDiskWriteOpsAbnormal
           expr: >-
             (abs(job:disk:ops:write:rate_5m -
             job:disk:ops:write:rate_5m:avg_over_time_1h) /
@@ -212,7 +249,7 @@ spec:
               This likely indicates a serious workload anomaly, disk saturation, or malfunctioning application.
 
         # CPU usage alerts
-        # Count of CPU cores per instance
+        # Count of CPU cores per node
         - record: job:cpu:count:cpu_cores_total
           expr: count by (instance, fqdn) (count by (instance, fqdn, cpu) (node_cpu_seconds_total))
         # CPU usage rate (excluding idle & iowait)
@@ -231,10 +268,10 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: High average CPU usage on instance {{ $labels.fqdn }}
+            summary: High average CPU usage on node {{ $labels.fqdn }}
             description: |
               Average CPU usage per core is {{ $value | humanize }}%.
-              Usage has been above 50% on instance {{ $labels.fqdn }}
+              Usage has been above 50% on node {{ $labels.fqdn }}
               for more than 5 minutes. This may indicate CPU saturation and could affect performance.
 
         - alert: EdpmNodeCpuHigh
@@ -243,10 +280,10 @@ spec:
           labels:
             severity: critical
           annotations:
-            summary: High average CPU usage on instance {{ $labels.fqdn }}
+            summary: High average CPU usage on node {{ $labels.fqdn }}
             description: |
               Average CPU usage per core is {{ $value | humanize }}%.
-              Usage has been above 70% on instance {{ $labels.fqdn }}
+              Usage has been above 70% on node {{ $labels.fqdn }}
               for more than 10 minutes. This may indicate CPU saturation and could affect performance.
 
         # Disk space usage
