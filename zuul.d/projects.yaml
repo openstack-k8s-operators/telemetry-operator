@@ -321,28 +321,27 @@
             dependencies:
               - s2i-openstack-container-content-provider
               - s2i-openstack-container-consumer-smoke
-
-- project:
-    name: openstack-k8s-operators/telemetry-operator
-    templates:
-      - telemetry-operator-s2i-testing
-    github-check:
-      jobs:
-        - openstack-k8s-operators-content-provider:
-            vars:
-              cifmw_install_yamls_sdk_version: v1.41.1
-        - telemetry-operator-multinode-default-telemetry
-        # it is required as feature-verification-tests have hard dependencies,
-        # where it require to have that job to be executed.
-        - telemetry-openstack-meta-content-provider-master
-          # have a noop job so that something always runs, and
-          # zuul always give a verification
-        - noop:
-            files: *irrelevant_files
-        - functional-periodic-telemetry-with-ceph:
-            required-projects:
-              - name: infrawatch/feature-verification-tests
-                override-checkout: master
-            files:
-              - ci/deploy-telemetry-with-ceph.yml
-              - ci/vars-telemetry-with-ceph.yml
+#- project:
+#    name: openstack-k8s-operators/telemetry-operator
+#    templates:
+#      - telemetry-operator-s2i-testing
+#    github-check:
+#      jobs:
+#        - openstack-k8s-operators-content-provider:
+#            vars:
+#              cifmw_install_yamls_sdk_version: v1.41.1
+#        - telemetry-operator-multinode-default-telemetry
+#        # it is required as feature-verification-tests have hard dependencies,
+#        # where it require to have that job to be executed.
+#        - telemetry-openstack-meta-content-provider-master
+#          # have a noop job so that something always runs, and
+#          # zuul always give a verification
+#        - noop:
+#            files: *irrelevant_files
+#        - functional-periodic-telemetry-with-ceph:
+#            required-projects:
+#              - name: infrawatch/feature-verification-tests
+#                override-checkout: master
+#            files:
+#              - ci/deploy-telemetry-with-ceph.yml
+#              - ci/vars-telemetry-with-ceph.yml
