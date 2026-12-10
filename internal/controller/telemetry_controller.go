@@ -439,6 +439,10 @@ func (r TelemetryReconciler) reconcileMetricStorage(ctx context.Context, instanc
 		instance.Spec.MetricStorage.MonitoringStack.NodeSelector = instance.Spec.NodeSelector
 	}
 
+	if instance.Spec.MetricStorage.TracingStack != nil && instance.Spec.MetricStorage.TracingStack.NodeSelector == nil {
+		instance.Spec.MetricStorage.TracingStack.NodeSelector = instance.Spec.NodeSelector
+	}
+
 	helper.GetLogger().Info("Reconciling MetricStorage", metricStorageNamespaceLabel, instance.Namespace, metricStorageNameLabel, telemetryv1.DefaultServiceName)
 	op, err := controllerutil.CreateOrPatch(ctx, helper.GetClient(), metricStorageInstance, func() error {
 		instance.Spec.MetricStorage.MetricStorageSpec.DeepCopyInto(&metricStorageInstance.Spec)

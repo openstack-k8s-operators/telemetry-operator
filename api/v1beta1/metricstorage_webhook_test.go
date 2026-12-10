@@ -18,13 +18,18 @@ package v1beta1
 
 import (
 	"testing"
+	"time"
 
 	. "github.com/onsi/gomega"
+	infranetworkv1 "github.com/openstack-k8s-operators/infra-operator/apis/network/v1beta1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/utils/ptr"
 )
 
 const (
 	testAetosHAProxyTimeoutAnno = "haproxy.router.openshift.io/timeout"
-	testAetosTimeoutAnno   = "api.aetos.openstack.org/timeout"
+	testAetosTimeoutAnno        = "api.aetos.openstack.org/timeout"
 )
 
 func newAetosCoreWithAPITimeout(apiTimeout int) *AetosCore {
@@ -48,7 +53,7 @@ func TestAetosSetDefaultRouteAnnotationsUpdatesDefaultedTimeout(t *testing.T) {
 
 	annotations := map[string]string{
 		testAetosHAProxyTimeoutAnno: "60s",
-		testAetosTimeoutAnno:   "60s",
+		testAetosTimeoutAnno:        "60s",
 	}
 	newAetosCoreWithAPITimeout(120).SetDefaultRouteAnnotations(annotations)
 
@@ -73,7 +78,7 @@ func TestAetosSetDefaultRouteAnnotationsDropsFlagOnManualChange(t *testing.T) {
 
 	annotations := map[string]string{
 		testAetosHAProxyTimeoutAnno: "600s",
-		testAetosTimeoutAnno:   "60s",
+		testAetosTimeoutAnno:        "60s",
 	}
 	newAetosCoreWithAPITimeout(60).SetDefaultRouteAnnotations(annotations)
 
@@ -88,4 +93,62 @@ func TestAetosSetDefaultRouteAnnotationsNoAPITimeout(t *testing.T) {
 	newAetosCoreWithAPITimeout(0).SetDefaultRouteAnnotations(annotations)
 
 	g.Expect(annotations).To(BeEmpty())
+}
+
+func newMetricStorageSpec() *MetricStorageSpecBase {
+	return &MetricStorageSpecBase{
+		DataplaneNetwork: ptr.To(infranetworkv1.NetNameStr("ctlplane")),
+	}
+}
+
+func TestMetricStorageSpecBaseDefaultNilTracingStack(t *testing.T) {
+	g := NewWithT(t)
+
+	spec := newMetricStorageSpec()
+	spec.Default()
+
+	g.Expect(spec.TracingStack).ToNot(BeNil(), "tracingStack should be defaulted when nil")
+	g.Expect(spec.TracingStack.Enabled).To(Equal(ptr.To(false)), "tracing should be disabled by default")
+	g.Expect(spec.TracingStack.Storage.Secret.Name).To(Equal("tracing-tempo-s3"))
+	g.Expect(spec.TracingStack.Storage.Secret.Type).To(Equal("s3"))
+	g.Expect(spec.TracingStack.StorageSize.Equal(resource.MustParse("10Gi"))).To(BeTrue())
+	g.Expect(spec.TracingStack.Retention.Duration).To(Equal(48 * time.Hour))
+	g.Expect(spec.TracingStack.JaegerQueryEnabled).To(BeTrue())
+}
+
+func TestMetricStorageSpecBaseDefaultKeepsUserTracingStack(t *testing.T) {
+	g := NewWithT(t)
+
+	spec := newMetricStorageSpec()
+	spec.TracingStack = &TracingStack{
+		Enabled: ptr.To(true),
+		Storage: TracingObjectStorageSpec{
+			Secret: ObjectStorageSecretSpec{Name: "my-azure-secret", Type: "azure"},
+		},
+		StorageSize:        resource.MustParse("50Gi"),
+		Retention:          metav1.Duration{Duration: 24 * time.Hour},
+		JaegerQueryEnabled: false,
+	}
+	spec.Default()
+
+	g.Expect(spec.TracingStack.Enabled).To(Equal(ptr.To(true)))
+	g.Expect(spec.TracingStack.Storage.Secret.Name).To(Equal("my-azure-secret"))
+	g.Expect(spec.TracingStack.Storage.Secret.Type).To(Equal("azure"))
+	g.Expect(spec.TracingStack.StorageSize.Equal(resource.MustParse("50Gi"))).To(BeTrue())
+	g.Expect(spec.TracingStack.Retention.Duration).To(Equal(24 * time.Hour))
+	g.Expect(spec.TracingStack.JaegerQueryEnabled).To(BeFalse(),
+		"an explicit jaegerQueryEnabled: false must not be overridden")
+}
+
+func TestTracingStackDefaultFillsMissingFields(t *testing.T) {
+	g := NewWithT(t)
+
+	ts := &TracingStack{Enabled: ptr.To(true)}
+	ts.Default()
+
+	g.Expect(ts.Enabled).To(Equal(ptr.To(true)))
+	g.Expect(ts.Storage.Secret.Name).To(Equal("tracing-tempo-s3"))
+	g.Expect(ts.Storage.Secret.Type).To(Equal("s3"))
+	g.Expect(ts.StorageSize.Equal(resource.MustParse("10Gi"))).To(BeTrue())
+	g.Expect(ts.Retention.Duration).To(Equal(48 * time.Hour))
 }
