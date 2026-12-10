@@ -1,0 +1,36 @@
+# CI runs every suite in one namespace (root kuttl-test.yaml), and kuttl
+# deletes a suite's objects without waiting when it ends. A CR still
+# finalizing then collides with the next suite's resources, so delete the
+# telemetry CRs and wait for them (kuttl blocks on delete: until they are
+# gone) before this suite's own steps run.
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+delete:
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: Telemetry
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: Autoscaling
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: Ceilometer
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: MetricStorage
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: CloudKitty
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: Logging
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: CloudKittyAPI
+  - apiVersion: telemetry.openstack.org/v1beta1
+    kind: CloudKittyProc
+  # Several suites apply a minio Pod/PVC in this same index-0 step
+  # (00-cloudkitty-deps.yaml). A pod's spec is immutable, so applying it
+  # while the previous suite's copy is still terminating fails the whole
+  # step; kuttl deletes these before applying the step's own objects and
+  # waits for full removal. Named on purpose: a nameless Pod entry would
+  # delete every pod in the namespace.
+  - apiVersion: v1
+    kind: Pod
+    name: minio
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: minio-pvc
