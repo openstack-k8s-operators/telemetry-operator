@@ -149,6 +149,12 @@ func LokiStack(
 			Storage:          getLokiStackObjectStorageSpec(instance.Spec.S3StorageConfig),
 			StorageClassName: instance.Spec.StorageClass,
 			Limits:           limitsSpec,
+			HashRing: &lokistackv1.HashRingSpec{
+				Type: "memberlist",
+				MemberList: &lokistackv1.MemberListSpec{
+					EnableIPv6: true,
+				},
+			},
 			Tenants: &lokistackv1.TenantsSpec{
 				Mode: lokistackv1.Static,
 				Authentication: []lokistackv1.AuthenticationSpec{
