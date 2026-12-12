@@ -10,15 +10,15 @@ require (
 	github.com/grafana/loki/operator/api/loki v0.0.0-20250910094332-a082b8a061ba
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
 	github.com/onsi/gomega v1.44.0
-	github.com/openstack-k8s-operators/heat-operator/api v0.6.1-0.20261203180836-c26b2631c113
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261203151454-17902496ab99
-	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261128071349-6a444f3c3061
-	github.com/openstack-k8s-operators/lib-common/modules/ansible v0.6.1-0.20261203114703-7b12a9a8e5bf
-	github.com/openstack-k8s-operators/lib-common/modules/certmanager v0.6.1-0.20261203114703-7b12a9a8e5bf
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261203114703-7b12a9a8e5bf
-	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261203114703-7b12a9a8e5bf
-	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261130184630-dddb2479f49c
-	github.com/openstack-k8s-operators/ovn-operator/api v0.6.1-0.20261128104256-2d3623331a0e
+	github.com/openstack-k8s-operators/heat-operator/api v0.6.1-0.20261211022443-5ec1e89e9061
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261211134856-d33697753c5c
+	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261205185406-e437366cc7d0
+	github.com/openstack-k8s-operators/lib-common/modules/ansible v0.6.1-0.20261210075741-fca0758a014d
+	github.com/openstack-k8s-operators/lib-common/modules/certmanager v0.6.1-0.20261210075741-fca0758a014d
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261210075741-fca0758a014d
+	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261210075741-fca0758a014d
+	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261210132704-81961e6d813e
+	github.com/openstack-k8s-operators/ovn-operator/api v0.6.1-0.20261210133217-8607b0dfaa6e
 	github.com/openstack-k8s-operators/telemetry-operator/api v0.0.0-00010101000000-000000000000
 	github.com/perses/perses v0.51.0
 	github.com/perses/perses-operator v0.2.0
@@ -86,8 +86,8 @@ require (
 	github.com/mwitkow/go-conntrack v0.0.0-20190716064945-2f068394615f // indirect
 	github.com/nexucis/lamenv v0.5.2 // indirect
 	github.com/openshift/api v3.9.0+incompatible // indirect
-	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261127133425-40f6cd116a00 // indirect
-	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261127133425-40f6cd116a00 // indirect
+	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261203114703-7b12a9a8e5bf // indirect
+	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261203114703-7b12a9a8e5bf // indirect
 	github.com/perses/common v0.27.1-0.20250326140707-96e439b14e0e // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/prometheus/client_golang v1.22.0 // indirect
