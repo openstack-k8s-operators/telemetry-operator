@@ -1,3 +1,27 @@
+apiVersion: telemetry.openstack.org/v1beta1
+kind: Logging
+metadata:
+  name: telemetry-kuttl-logging
+status:
+  conditions:
+  - message: Setup complete
+    reason: Ready
+    status: "True"
+    type: Ready
+  - message: Input data complete
+    reason: Ready
+    status: "True"
+    type: InputReady
+  - message: Setup complete
+    reason: Ready
+    status: "True"
+    type: LoggingCLONamespaceReady
+  - message: Service config create completed
+    reason: Ready
+    status: "True"
+    type: ServiceConfigReady
+
+---
 apiVersion: v1
 kind: Service
 metadata:
