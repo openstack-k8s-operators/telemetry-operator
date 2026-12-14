@@ -3,8 +3,8 @@
 For procedures shared by all EDPM node alerts, such as accessing a node or moving
 workloads off it, see [Common procedures for EDPM node alerts](common.md).
 
-> **NOTE:** Replace `<namespace>` with the control-plane namespace (the default is
-> `openstack`).
+> **NOTE:** The commands assume that the current project is the control-plane
+> namespace. Set it once before you start, for example `oc project openstack`.
 
 ## Meaning
 
@@ -21,10 +21,10 @@ occurs when the node is down or rebooting, when the network between the control 
 and the node is broken, or when only the node exporter has stopped or is rejecting
 the scrape, for example because of an expired TLS certificate.
 
-The alert only matches the `telemetry-node-exporter-tls` scrape job, so it only fires
-for node sets with TLS enabled. The Prometheus `job` label is
-`scrapeConfig/<namespace>/telemetry-node-exporter-tls`; the `=~` matcher in the alert
-accounts for the prefix.
+The sample alert only matches the `telemetry-node-exporter-tls` scrape job, so it
+only fires for node sets with TLS enabled, as in the reference architecture. To also
+cover node sets without TLS, change the matcher in the alert to
+`job=~".*telemetry-node-exporter(-tls)?"`.
 
 ## Impact
 
@@ -46,39 +46,38 @@ The impact depends on the cause:
    [Check the node exporter](common.md#check-the-node-exporter):
 
     ```bash
-    $ oc exec -n <namespace> openstackclient -- \
-        openstack metric query 'up{job=~".*telemetry-node-exporter.*"} != 1'
+    $ oc rsh openstackclient openstack metric query \
+        'up{job=~".*telemetry-node-exporter.*"} != 1'
     ```
 
     If many nodes are down at once, suspect a shared cause first: a network
     outage between the control plane and the data plane, a rack power failure, or a
-    control plane problem. The scrape uses mutual TLS; an expired or rotated
-    Prometheus client certificate fails every node at once. Check the client
-    certificate and the scrape TLS configuration:
+    control plane problem. The scrape uses mutual TLS, so a problem with the
+    Prometheus client certificate also fails every node at once. Prometheus reports
+    the reason a scrape failed, including TLS errors, as the `lastError` of each
+    target, and logs errors loading the scrape configuration or its certificates:
 
     ```bash
-    $ oc get secret cert-metric-storage-prometheus-client -n <namespace>
-    $ oc get scrapeconfig -n <namespace> telemetry-node-exporter-tls -o yaml
+    $ oc exec prometheus-metric-storage-0 -c prometheus -- \
+        curl -s 'http://localhost:9090/api/v1/targets?state=active' \
+        | jq -r '.data.activeTargets[] | select(.health != "up") | "\(.labels.fqdn) \(.lastError)"'
+    $ oc logs prometheus-metric-storage-0 -c prometheus | grep -i -e error -e tls
     ```
+
+    Replace `metric-storage` with the name of your `MetricStorage` if it differs.
 
     If the nodes of one node set are affected, check the node set status:
 
     ```bash
-    $ oc get openstackdataplanenodeset -n <namespace>
+    $ oc get openstackdataplanenodeset
     ```
 
-2. Check whether the node is up from the OpenStack point of view. Access the
-   OpenStackClient pod as described in
-   [Move workloads off a node](common.md#compute-nodes), then run:
+2. Check whether the node is up from the OpenStack point of view:
 
     ```bash
-    $ openstack compute service list --host <fqdn>
-    $ openstack network agent list --host <fqdn>
+    $ oc rsh openstackclient openstack compute service list --host <fqdn>
+    $ oc rsh openstackclient openstack network agent list --host <fqdn>
     ```
-
-    Use the full `fqdn` label for `<fqdn>` (for example,
-    `compute-0.example.com`); the short hostname does not
-    match the Nova or network-agent host.
 
     If the `nova-compute` service and the network agents are `up`, the node is
     running and the problem is limited to the node exporter or to the scrape path.
@@ -87,20 +86,16 @@ The impact depends on the cause:
 
 3. Check whether the node responds on the network. The `instance` label of the
    alert contains the address and port that Prometheus scrapes. Use the address
-   part (without `:9100`). From a host on the control plane network, run:
+   part (without `:9100`):
 
     ```bash
-    $ ping -c 3 <node_address>
-    $ curl -sk -o /dev/null -w '%{http_code}\n' https://<node_address>:9100/metrics
-    $ echo "curl exit=$?"
+    $ oc rsh openstackclient ping -c 3 <node_address>
+    $ oc rsh openstackclient curl -skS -o /dev/null -w '%{http_code}\n' https://<node_address>:9100/metrics
     ```
 
-    The OpenStackClient pod includes `ping` and `curl` and can reach the ctlplane.
-    With TLS enabled, the node exporter requires a client certificate. A `curl`
-    exit status of `56` (TLS handshake error / certificate required) shows that the
-    exporter is listening; exit `7` or `28` (connection refused / timeout) shows
-    that it is not reachable. The HTTP code is `000` in both cases. A `400` response
-    only appears when plain HTTP is sent to the TLS port (`http://...:9100`).
+    A `200` response, or a TLS handshake error if the node exporter requires a
+    client certificate, shows that the exporter is listening. `Connection refused`
+    or a timeout shows that it is not reachable.
 
 4. If the node is reachable, [access the node](common.md#access-the-node) and
    [check the node exporter](common.md#check-the-node-exporter). Look for a stopped
@@ -162,15 +157,12 @@ The impact depends on the cause:
     kind: OpenStackDataPlaneDeployment
     metadata:
       name: redeploy-telemetry
-      namespace: <namespace>
     spec:
       nodeSets:
         - <nodeset_name>
       servicesOverride:
         - telemetry
     ```
-
-    The deployment must be in the same namespace as the node set.
 
 * **The TLS certificate expired:** certificates on EDPM nodes are not rotated in
   place. In the deployment above, set `servicesOverride` to include both services,

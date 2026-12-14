@@ -6,40 +6,16 @@ EDPM node alerts are based on metrics from the `node_exporter` container that th
 `telemetry` data plane service deploys on each EDPM node. Every EDPM node alert has
 an `fqdn` label that identifies the affected node.
 
-> **NOTE:** Replace `<namespace>` with the control-plane namespace
-> (the default is `openstack`).
-
-## Which nodes are monitored
-
-Prometheus only scrapes the EDPM nodes that belong to an `OpenStackDataPlaneNodeSet`
-whose `services` list includes `telemetry`. Nodes in other node sets, for example
-Networker node sets that do not include the `telemetry` service, do not report node
-metrics and none of the EDPM node alerts can fire for them.
-
-To list the node sets that include the `telemetry` service:
-
-```bash
-$ oc get openstackdataplanenodeset -n <namespace> \
-    -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.spec.services}{"\n"}{end}'
-```
-
-The `fqdn` label is the full `canonical_hostname` of the node in the node set inventory
-(for example, `compute-wjyqii1z-0.ctlplane.example.com`). Use this full value for
-`openstack ... --host`; the short hostname (for example, `compute-wjyqii1z-0`) is only
-for locating the node in the node set. If the label is empty, the node has no valid
-canonical hostname; use the `instance` label, which contains the IP address and port
-that Prometheus scrapes (`<address>:9100`), to identify the node, and get the canonical
-hostname from the node set for the OpenStack CLI.
+> **NOTE:** The commands assume that the current project is the control-plane
+> namespace. Set it once before you start, for example `oc project openstack`.
 
 ## Identify the node and its role
 
 1. Find the node set that contains the node. The node's `hostName` in the node set
-   is usually the short hostname from the `fqdn` label; the map key is usually
-   `edpm-<hostName>`. The short name is only for locating the node set; use the
-   full `fqdn` for `--host`:
+   is usually the short hostname from the `fqdn` label:
 
     ```bash
-    $ oc get openstackdataplanenodeset -n <namespace> \
+    $ oc get openstackdataplanenodeset \
         -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{range .spec.nodes.*}{.hostName}{" "}{end}{"\n"}{end}' \
         | grep <short_hostname>
     ```
@@ -47,8 +23,7 @@ hostname from the node set for the OpenStack CLI.
 2. Check the services that run on the node to determine its role:
 
     ```bash
-    $ oc get openstackdataplanenodeset <nodeset_name> -n <namespace> \
-        -o jsonpath='{.spec.services}'
+    $ oc get openstackdataplanenodeset <nodeset_name> -o jsonpath='{.spec.services}'
     ```
 
     | Services in the node set | Role | What depends on the node |
@@ -70,24 +45,21 @@ manage the node set.
    node set user in `spec.nodes.<node_name>.ansible.ansibleUser`:
 
     ```bash
-    $ oc get openstackdataplanenodeset <nodeset_name> -n <namespace> \
+    $ oc get openstackdataplanenodeset <nodeset_name> \
         -o jsonpath='{.spec.nodeTemplate.ansibleSSHPrivateKeySecret}{"\n"}{.spec.nodeTemplate.ansible.ansibleUser}{"\n"}'
     ```
 
 2. Extract the private key and connect to the node:
 
     ```bash
-    $ (umask 077; oc get secret <secret_name> -n <namespace> \
+    $ (umask 077; oc get secret <secret_name> \
         -o jsonpath='{.data.ssh-privatekey}' | base64 -d > /tmp/edpm-key)
-    $ chmod 600 /tmp/edpm-key
     $ ssh -i /tmp/edpm-key <ansible_user>@<node_address>
     ```
 
     Use the `ansibleHost` of the node in the node set, or the address part of the
     `instance` label of the alert (without the `:9100` port), as `<node_address>`.
     Delete `/tmp/edpm-key` when you finish.
-
-3. Most diagnostic commands on the node need root privileges. Run them with `sudo`.
 
 ## Check the node exporter
 
@@ -102,26 +74,11 @@ $ sudo podman logs --tail 100 node_exporter
 $ sudo journalctl -u edpm_node_exporter.service --since "1 hour ago"
 ```
 
-The container is privileged and reads the host through `/rootfs` (mounted from `/`),
-including `/proc` and `/sys`, so the metrics describe the host, not the container.
-
-To check the scrape target from the control plane, inspect the Prometheus scrape
-configurations that telemetry-operator generates. Both configurations exist; only
-the one that matches the node set's TLS setting (`telemetry-node-exporter-tls` when
-TLS is enabled, `telemetry-node-exporter` otherwise) has targets. An empty
-`staticConfigs` in `telemetry-node-exporter` is expected on a TLS-enabled node set:
-
-```bash
-$ oc get scrapeconfig -n <namespace> telemetry-node-exporter-tls -o yaml
-$ oc get scrapeconfig -n <namespace> telemetry-node-exporter -o yaml
-```
-
 To query the current value of a metric directly in Prometheus, use the
 OpenStackClient pod:
 
 ```bash
-$ oc exec -n <namespace> openstackclient -- \
-    openstack metric query \
+$ oc rsh openstackclient openstack metric query \
     'up{job=~".*telemetry-node-exporter.*",fqdn="<fqdn>"}'
 ```
 
@@ -136,28 +93,17 @@ of the node.
 
 ### Compute nodes
 
-Access the OpenStackClient pod as described in
-[Access the cloud](https://docs.redhat.com/en/documentation/red_hat_openstack_services_on_openshift/18.0/install-assembly_accessing_the_rhoso_cloud):
-
-```bash
-$ oc rsh -n <namespace> openstackclient
-```
-
 1. Prevent the scheduler from placing new instances on the node:
 
     ```bash
-    $ openstack compute service set --disable \
+    $ oc rsh openstackclient openstack compute service set --disable \
         --disable-reason "<reason>" <fqdn> nova-compute
     ```
-
-    Use the full `fqdn` label for `<fqdn>` (for example,
-    `compute-0.example.com`); the short hostname does not
-    match the Nova host.
 
 2. List the instances on the node:
 
     ```bash
-    $ openstack server list --all-projects --host <fqdn>
+    $ oc rsh openstackclient openstack server list --all-projects --host <fqdn>
     ```
 
 3. Live migrate the instances to other Compute nodes as described in
@@ -169,7 +115,7 @@ $ oc rsh -n <namespace> openstackclient
 4. After the node is healthy again, re-enable the service:
 
     ```bash
-    $ openstack compute service set --enable <fqdn> nova-compute
+    $ oc rsh openstackclient openstack compute service set --enable <fqdn> nova-compute
     ```
 
 ### Networker nodes
@@ -180,12 +126,12 @@ next-priority gateway chassis when a chassis stops reporting. Before maintenance
 confirm that other gateway chassis are available:
 
 ```bash
-$ oc exec -n <namespace> ovsdbserver-sb-0 -- ovn-sbctl --no-leader-only show
-$ oc exec -n <namespace> ovsdbserver-nb-0 -- ovn-nbctl --no-leader-only list Gateway_Chassis
-$ oc rsh -n <namespace> openstackclient openstack network agent list --host <fqdn>
+$ oc exec ovsdbserver-sb-0 -- ovn-sbctl --no-leader-only show
+$ oc exec ovsdbserver-nb-0 -- ovn-nbctl --no-leader-only list Gateway_Chassis
+$ oc rsh openstackclient openstack network agent list --host <fqdn>
 ```
 
-`--no-leader-only` lets the SB command run against a follower pod; without it, a
+`--no-leader-only` lets the commands run against a follower pod; without it, a
 follower fails with a cluster-leader error. The NB `Gateway_Chassis` listing shows
 the gateway chassis and their priorities, which `ovn-sbctl show` does not.
 

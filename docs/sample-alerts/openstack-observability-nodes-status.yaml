@@ -4,8 +4,8 @@ metadata:
   labels:
     service: metricStorage
   name: openstack-observability-nodes-status
-  # Change to the control-plane namespace (for example, openstack2).
-  namespace: openstack
+  # No namespace is set: create the rule in the control-plane namespace, for
+  # example with `oc apply -n openstack -f <file>`.
 spec:
   groups:
     - name: openstack-observability.nodes.availability
