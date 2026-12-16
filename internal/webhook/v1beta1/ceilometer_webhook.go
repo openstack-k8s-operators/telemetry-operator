@@ -18,12 +18,9 @@ package v1beta1
 
 import (
 	"context"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	telemetryv1beta1 "github.com/openstack-k8s-operators/telemetry-operator/api/v1beta1"
@@ -35,7 +32,7 @@ var ceilometerlog = logf.Log.WithName("ceilometer-resource")
 
 // SetupCeilometerWebhookWithManager registers the webhook for Ceilometer in the manager.
 func SetupCeilometerWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&telemetryv1beta1.Ceilometer{}).
+	return ctrl.NewWebhookManagedBy(mgr, &telemetryv1beta1.Ceilometer{}).
 		WithValidator(&CeilometerCustomValidator{}).
 		WithDefaulter(&CeilometerCustomDefaulter{}).
 		Complete()
@@ -52,15 +49,10 @@ type CeilometerCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &CeilometerCustomDefaulter{}
+var _ admission.Defaulter[*telemetryv1beta1.Ceilometer] = &CeilometerCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Ceilometer.
-func (d *CeilometerCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	ceilometer, ok := obj.(*telemetryv1beta1.Ceilometer)
-
-	if !ok {
-		return fmt.Errorf("%w: expected an Ceilometer object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *CeilometerCustomDefaulter) Default(_ context.Context, ceilometer *telemetryv1beta1.Ceilometer) error {
 	ceilometerlog.Info("Defaulting for Ceilometer", "name", ceilometer.GetName())
 
 	// Call the Default method on the Ceilometer type
@@ -83,14 +75,10 @@ type CeilometerCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &CeilometerCustomValidator{}
+var _ admission.Validator[*telemetryv1beta1.Ceilometer] = &CeilometerCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Ceilometer.
-func (v *CeilometerCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ceilometer, ok := obj.(*telemetryv1beta1.Ceilometer)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Ceilometer object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *CeilometerCustomValidator) ValidateCreate(_ context.Context, ceilometer *telemetryv1beta1.Ceilometer) (admission.Warnings, error) {
 	ceilometerlog.Info("Validation for Ceilometer upon creation", "name", ceilometer.GetName())
 
 	// Call the ValidateCreate method on the Ceilometer type
@@ -98,11 +86,7 @@ func (v *CeilometerCustomValidator) ValidateCreate(_ context.Context, obj runtim
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type Ceilometer.
-func (v *CeilometerCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	ceilometer, ok := newObj.(*telemetryv1beta1.Ceilometer)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Ceilometer object for the newObj but got %T", ErrUnexpectedObjectType, newObj)
-	}
+func (v *CeilometerCustomValidator) ValidateUpdate(_ context.Context, oldObj, ceilometer *telemetryv1beta1.Ceilometer) (admission.Warnings, error) {
 	ceilometerlog.Info("Validation for Ceilometer upon update", "name", ceilometer.GetName())
 
 	// Call the ValidateUpdate method on the Ceilometer type
@@ -110,11 +94,7 @@ func (v *CeilometerCustomValidator) ValidateUpdate(_ context.Context, oldObj, ne
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type Ceilometer.
-func (v *CeilometerCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ceilometer, ok := obj.(*telemetryv1beta1.Ceilometer)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Ceilometer object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *CeilometerCustomValidator) ValidateDelete(_ context.Context, ceilometer *telemetryv1beta1.Ceilometer) (admission.Warnings, error) {
 	ceilometerlog.Info("Validation for Ceilometer upon deletion", "name", ceilometer.GetName())
 
 	// Call the ValidateDelete method on the Ceilometer type
