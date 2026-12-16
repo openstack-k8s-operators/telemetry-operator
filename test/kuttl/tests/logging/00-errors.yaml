@@ -1,0 +1,16 @@
+# The Logging controller must not create a ServiceAccount, Role or RoleBinding.
+# Previous versions created these with a Role granting use of the anyuid SCC.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: telemetry-telemetry-kuttl-logging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: telemetry-telemetry-kuttl-logging-role
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: telemetry-telemetry-kuttl-logging-rolebinding

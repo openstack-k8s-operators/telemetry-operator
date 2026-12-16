@@ -113,18 +113,3 @@ func (instance Logging) IsReady() bool {
 func init() {
 	SchemeBuilder.Register(&Logging{}, &LoggingList{})
 }
-
-// RbacConditionsSet - set the conditions for the rbac object
-func (instance Logging) RbacConditionsSet(c *condition.Condition) {
-	instance.Status.Conditions.Set(c)
-}
-
-// RbacNamespace - return the namespace
-func (instance Logging) RbacNamespace() string {
-	return instance.Namespace
-}
-
-// RbacResourceName - return the name to be used for rbac objects (serviceaccount, role, rolebinding)
-func (instance Logging) RbacResourceName() string {
-	return "telemetry-" + instance.Name
-}
