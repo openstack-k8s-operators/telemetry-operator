@@ -1,0 +1,19 @@
+reviews:
+  pre_merge_checks:
+    custom_checks:
+      - name: "Check IPv4 and IPv6 compatibility"
+        mode: "warning"
+        instructions: |
+          This operator must work on IPv4-only, IPv6-only and dual-stack
+          clusters. There is no IPv6 CI, so review carefully.
+
+          Pass if the PR does not touch IP addresses, hostnames, URLs,
+          endpoints, listen/bind addresses, ports, network policies, or
+          service/route definitions.
+
+          Fail when a PR introduces code or configuration which
+          is not compatible with one of the IP versions.
+          Pay extra attention to host and port
+          joins or any sort of hardcoded IP addresses.
+
+          When failing, cite the file/line and suggest a fix.
