@@ -45,8 +45,6 @@ const (
 	// OpenStackLightspeedTokenSecretName is the Secret holding the SA token for OpenStack Lightspeed metrics.
 	OpenStackLightspeedTokenSecretName = "openstack-lightspeed-metrics-token"
 	openStackLightspeedTokenKey        = "token"
-	// OpenStackLightspeedAccessCRName is the ClusterRole for OpenStack Lightspeed metrics access.
-	OpenStackLightspeedAccessCRName = "lightspeed-access"
 
 	// AetosServiceName is the Keystone service name for Aetos
 	AetosServiceName = "aetos"
