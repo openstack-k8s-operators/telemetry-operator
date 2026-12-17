@@ -19,3 +19,8 @@ sources:
 {{- if .OctaviaEnabled }}
         - loadbalancer.*
 {{- end }}
+
+    - name: instance_status
+      interval: 60
+      meters:
+        - instance.status

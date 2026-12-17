@@ -1,0 +1,23 @@
+apiVersion: monitoring.rhobs/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    service: metricStorage
+  name: openstack-observability-instances-status
+  namespace: openstack
+spec:
+  groups:
+    - name: openstack-observability.instances.status
+      rules:
+        - alert: InstanceError
+          # Requires the instance.status dynamic pollster; 8 maps to Nova API ERROR.
+          expr: ceilometer_instance_status == 8
+          labels:
+            severity: critical
+          annotations:
+            summary: OpenStack instance is in ERROR state
+            description: >-
+              Instance {{ $labels.resource }}{{ with $labels.resource_name }} ({{ . }}){{ end }}
+              in project {{ $labels.project }}{{ with $labels.project_name }} ({{ . }}){{ end }}
+              is reporting ERROR status in the Nova API.
+            runbook_url: https://github.com/openstack-k8s-operators/telemetry-operator/blob/main/docs/runbooks/instance/InstanceError.md
