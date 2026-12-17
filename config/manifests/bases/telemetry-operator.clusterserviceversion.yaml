@@ -102,6 +102,12 @@ spec:
       - description: TLS - Parameters related to the TLS
         displayName: Prometheus TLS
         path: prometheusTls
+      - description: Enabled - Whether a Tempo tracing database should be deployed
+          and managed
+        displayName: Enabled
+        path: tracingStack.enabled
+        x-descriptors:
+        - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
       version: v1beta1
     - description: Telemetry is the Schema for the telemetry API
       displayName: Telemetry
@@ -176,6 +182,12 @@ spec:
       - description: TLS - Parameters related to the TLS
         displayName: Prometheus TLS
         path: metricStorage.prometheusTls
+      - description: Enabled - Whether a Tempo tracing database should be deployed
+          and managed
+        displayName: Enabled
+        path: metricStorage.tracingStack.enabled
+        x-descriptors:
+        - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
       version: v1beta1
   description: Telemetry Operator
   displayName: Telemetry Operator
