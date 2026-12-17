@@ -18,12 +18,9 @@ package v1beta1
 
 import (
 	"context"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	telemetryv1beta1 "github.com/openstack-k8s-operators/telemetry-operator/api/v1beta1"
@@ -35,7 +32,7 @@ var telemetrylog = logf.Log.WithName("telemetry-resource")
 
 // SetupTelemetryWebhookWithManager registers the webhook for Telemetry in the manager.
 func SetupTelemetryWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&telemetryv1beta1.Telemetry{}).
+	return ctrl.NewWebhookManagedBy(mgr, &telemetryv1beta1.Telemetry{}).
 		WithValidator(&TelemetryCustomValidator{}).
 		WithDefaulter(&TelemetryCustomDefaulter{}).
 		Complete()
@@ -52,15 +49,10 @@ type TelemetryCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &TelemetryCustomDefaulter{}
+var _ admission.Defaulter[*telemetryv1beta1.Telemetry] = &TelemetryCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Telemetry.
-func (d *TelemetryCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	telemetry, ok := obj.(*telemetryv1beta1.Telemetry)
-
-	if !ok {
-		return fmt.Errorf("%w: expected an Telemetry object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *TelemetryCustomDefaulter) Default(_ context.Context, telemetry *telemetryv1beta1.Telemetry) error {
 	telemetrylog.Info("Defaulting for Telemetry", "name", telemetry.GetName())
 
 	// Call the Default method on the Telemetry type
@@ -83,14 +75,10 @@ type TelemetryCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &TelemetryCustomValidator{}
+var _ admission.Validator[*telemetryv1beta1.Telemetry] = &TelemetryCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Telemetry.
-func (v *TelemetryCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	telemetry, ok := obj.(*telemetryv1beta1.Telemetry)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Telemetry object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *TelemetryCustomValidator) ValidateCreate(_ context.Context, telemetry *telemetryv1beta1.Telemetry) (admission.Warnings, error) {
 	telemetrylog.Info("Validation for Telemetry upon creation", "name", telemetry.GetName())
 
 	// Call the ValidateCreate method on the Telemetry type
@@ -98,11 +86,7 @@ func (v *TelemetryCustomValidator) ValidateCreate(_ context.Context, obj runtime
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type Telemetry.
-func (v *TelemetryCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	telemetry, ok := newObj.(*telemetryv1beta1.Telemetry)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Telemetry object for the newObj but got %T", ErrUnexpectedObjectType, newObj)
-	}
+func (v *TelemetryCustomValidator) ValidateUpdate(_ context.Context, oldObj, telemetry *telemetryv1beta1.Telemetry) (admission.Warnings, error) {
 	telemetrylog.Info("Validation for Telemetry upon update", "name", telemetry.GetName())
 
 	// Call the ValidateUpdate method on the Telemetry type
@@ -110,11 +94,7 @@ func (v *TelemetryCustomValidator) ValidateUpdate(_ context.Context, oldObj, new
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type Telemetry.
-func (v *TelemetryCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	telemetry, ok := obj.(*telemetryv1beta1.Telemetry)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Telemetry object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *TelemetryCustomValidator) ValidateDelete(_ context.Context, telemetry *telemetryv1beta1.Telemetry) (admission.Warnings, error) {
 	telemetrylog.Info("Validation for Telemetry upon deletion", "name", telemetry.GetName())
 
 	// Call the ValidateDelete method on the Telemetry type

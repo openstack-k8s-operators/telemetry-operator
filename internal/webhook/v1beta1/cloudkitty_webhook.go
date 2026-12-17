@@ -18,12 +18,9 @@ package v1beta1
 
 import (
 	"context"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	telemetryv1beta1 "github.com/openstack-k8s-operators/telemetry-operator/api/v1beta1"
@@ -35,7 +32,7 @@ var cloudkittylog = logf.Log.WithName("cloudkitty-resource")
 
 // SetupCloudKittyWebhookWithManager registers the webhook for CloudKitty in the manager.
 func SetupCloudKittyWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&telemetryv1beta1.CloudKitty{}).
+	return ctrl.NewWebhookManagedBy(mgr, &telemetryv1beta1.CloudKitty{}).
 		WithValidator(&CloudKittyCustomValidator{}).
 		WithDefaulter(&CloudKittyCustomDefaulter{}).
 		Complete()
@@ -52,15 +49,10 @@ type CloudKittyCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &CloudKittyCustomDefaulter{}
+var _ admission.Defaulter[*telemetryv1beta1.CloudKitty] = &CloudKittyCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind CloudKitty.
-func (d *CloudKittyCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	cloudkitty, ok := obj.(*telemetryv1beta1.CloudKitty)
-
-	if !ok {
-		return fmt.Errorf("%w: expected an CloudKitty object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *CloudKittyCustomDefaulter) Default(_ context.Context, cloudkitty *telemetryv1beta1.CloudKitty) error {
 	cloudkittylog.Info("Defaulting for CloudKitty", "name", cloudkitty.GetName())
 
 	// Call the Default method on the CloudKitty type
@@ -83,14 +75,10 @@ type CloudKittyCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &CloudKittyCustomValidator{}
+var _ admission.Validator[*telemetryv1beta1.CloudKitty] = &CloudKittyCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type CloudKitty.
-func (v *CloudKittyCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	cloudkitty, ok := obj.(*telemetryv1beta1.CloudKitty)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a CloudKitty object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *CloudKittyCustomValidator) ValidateCreate(_ context.Context, cloudkitty *telemetryv1beta1.CloudKitty) (admission.Warnings, error) {
 	cloudkittylog.Info("Validation for CloudKitty upon creation", "name", cloudkitty.GetName())
 
 	// Call the ValidateCreate method on the CloudKitty type
@@ -98,11 +86,7 @@ func (v *CloudKittyCustomValidator) ValidateCreate(_ context.Context, obj runtim
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type CloudKitty.
-func (v *CloudKittyCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	cloudkitty, ok := newObj.(*telemetryv1beta1.CloudKitty)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a CloudKitty object for the newObj but got %T", ErrUnexpectedObjectType, newObj)
-	}
+func (v *CloudKittyCustomValidator) ValidateUpdate(_ context.Context, oldObj, cloudkitty *telemetryv1beta1.CloudKitty) (admission.Warnings, error) {
 	cloudkittylog.Info("Validation for CloudKitty upon update", "name", cloudkitty.GetName())
 
 	// Call the ValidateUpdate method on the CloudKitty type
@@ -110,11 +94,7 @@ func (v *CloudKittyCustomValidator) ValidateUpdate(_ context.Context, oldObj, ne
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type CloudKitty.
-func (v *CloudKittyCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	cloudkitty, ok := obj.(*telemetryv1beta1.CloudKitty)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a CloudKitty object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *CloudKittyCustomValidator) ValidateDelete(_ context.Context, cloudkitty *telemetryv1beta1.CloudKitty) (admission.Warnings, error) {
 	cloudkittylog.Info("Validation for CloudKitty upon deletion", "name", cloudkitty.GetName())
 
 	// Call the ValidateDelete method on the CloudKitty type

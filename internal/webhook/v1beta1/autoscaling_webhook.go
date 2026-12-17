@@ -20,12 +20,9 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	telemetryv1beta1 "github.com/openstack-k8s-operators/telemetry-operator/api/v1beta1"
@@ -42,7 +39,7 @@ var autoscalinglog = logf.Log.WithName("autoscaling-resource")
 
 // SetupAutoscalingWebhookWithManager registers the webhook for Autoscaling in the manager.
 func SetupAutoscalingWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&telemetryv1beta1.Autoscaling{}).
+	return ctrl.NewWebhookManagedBy(mgr, &telemetryv1beta1.Autoscaling{}).
 		WithValidator(&AutoscalingCustomValidator{}).
 		WithDefaulter(&AutoscalingCustomDefaulter{}).
 		Complete()
@@ -59,15 +56,10 @@ type AutoscalingCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &AutoscalingCustomDefaulter{}
+var _ admission.Defaulter[*telemetryv1beta1.Autoscaling] = &AutoscalingCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Autoscaling.
-func (d *AutoscalingCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	autoscaling, ok := obj.(*telemetryv1beta1.Autoscaling)
-
-	if !ok {
-		return fmt.Errorf("%w: expected an Autoscaling object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *AutoscalingCustomDefaulter) Default(_ context.Context, autoscaling *telemetryv1beta1.Autoscaling) error {
 	autoscalinglog.Info("Defaulting for Autoscaling", "name", autoscaling.GetName())
 
 	// Call the Default method on the Autoscaling type
@@ -90,14 +82,10 @@ type AutoscalingCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &AutoscalingCustomValidator{}
+var _ admission.Validator[*telemetryv1beta1.Autoscaling] = &AutoscalingCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Autoscaling.
-func (v *AutoscalingCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	autoscaling, ok := obj.(*telemetryv1beta1.Autoscaling)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Autoscaling object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *AutoscalingCustomValidator) ValidateCreate(_ context.Context, autoscaling *telemetryv1beta1.Autoscaling) (admission.Warnings, error) {
 	autoscalinglog.Info("Validation for Autoscaling upon creation", "name", autoscaling.GetName())
 
 	// Call the ValidateCreate method on the Autoscaling type
@@ -105,11 +93,7 @@ func (v *AutoscalingCustomValidator) ValidateCreate(_ context.Context, obj runti
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type Autoscaling.
-func (v *AutoscalingCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	autoscaling, ok := newObj.(*telemetryv1beta1.Autoscaling)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Autoscaling object for the newObj but got %T", ErrUnexpectedObjectType, newObj)
-	}
+func (v *AutoscalingCustomValidator) ValidateUpdate(_ context.Context, oldObj, autoscaling *telemetryv1beta1.Autoscaling) (admission.Warnings, error) {
 	autoscalinglog.Info("Validation for Autoscaling upon update", "name", autoscaling.GetName())
 
 	// Call the ValidateUpdate method on the Autoscaling type
@@ -117,11 +101,7 @@ func (v *AutoscalingCustomValidator) ValidateUpdate(_ context.Context, oldObj, n
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type Autoscaling.
-func (v *AutoscalingCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	autoscaling, ok := obj.(*telemetryv1beta1.Autoscaling)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a Autoscaling object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *AutoscalingCustomValidator) ValidateDelete(_ context.Context, autoscaling *telemetryv1beta1.Autoscaling) (admission.Warnings, error) {
 	autoscalinglog.Info("Validation for Autoscaling upon deletion", "name", autoscaling.GetName())
 
 	// Call the ValidateDelete method on the Autoscaling type

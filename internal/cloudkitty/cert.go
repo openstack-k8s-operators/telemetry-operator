@@ -55,7 +55,7 @@ func Certificate(
 				certmgrv1.UsageDigitalSignature,
 				certmgrv1.UsageClientAuth,
 			},
-			IssuerRef: certmgrmetav1.ObjectReference{
+			IssuerRef: certmgrmetav1.IssuerReference{
 				Name:  issuer.Name,
 				Kind:  issuer.Kind,
 				Group: issuer.GroupVersionKind().Group,
