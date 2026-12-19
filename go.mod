@@ -10,12 +10,12 @@ require (
 	github.com/grafana/loki/operator/api/loki v0.0.0-20250910094332-a082b8a061ba
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
 	github.com/onsi/gomega v1.43.1
-	github.com/openstack-k8s-operators/heat-operator/api v0.6.1-0.20261203182130-14c454604112
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261020055343-66a79fe1e289
+	github.com/openstack-k8s-operators/heat-operator/api v0.6.1-0.20261212060824-4ae59c74a747
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261216100927-ea46e1c2fb20
 	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261102201431-697ee743dc30
-	github.com/openstack-k8s-operators/lib-common/modules/ansible v0.6.1-0.20261001134834-c55d623872db
-	github.com/openstack-k8s-operators/lib-common/modules/certmanager v0.6.1-0.20261001134834-c55d623872db
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261001134834-c55d623872db
+	github.com/openstack-k8s-operators/lib-common/modules/ansible v0.6.1-0.20261218142238-db3f5e6ba6c5
+	github.com/openstack-k8s-operators/lib-common/modules/certmanager v0.6.1-0.20261218142238-db3f5e6ba6c5
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261218142238-db3f5e6ba6c5
 	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261025095536-4d28a9227d9c
 	github.com/openstack-k8s-operators/ovn-operator/api v0.6.1-0.20261025113420-8c4a0c93c6d1
 	github.com/openstack-k8s-operators/telemetry-operator/api v0.0.0-00010101000000-000000000000
