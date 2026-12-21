@@ -22,7 +22,6 @@ import (
 	condition "github.com/openstack-k8s-operators/lib-common/modules/common/condition"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/tls"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/util"
-	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 )
@@ -168,21 +167,6 @@ type AutoscalingSpecCore struct {
 
 // AutoscalingSpecBase -
 type AutoscalingSpecBase struct {
-	// Host of user deployed prometheus
-	// +kubebuilder:validation:Optional
-	PrometheusHost string `json:"prometheusHost,omitempty"`
-
-	// Port of user deployed prometheus
-	// +kubebuilder:validation:Minimum=1
-	// +kubebuilder:validation:Maximum=65535
-	// +kubebuilder:validation:Optional
-	PrometheusPort int32 `json:"prometheusPort,omitempty"`
-
-	// If defined, specifies which CA certificate to use for user deployed prometheus
-	// +kubebuilder:validation:Optional
-	// +nullable
-	PrometheusTLSCaCertSecret *corev1.SecretKeySelector `json:"prometheusTLSCaCertSecret,omitempty"`
-
 	// Heat instance name.
 	// +kubebuilder:default=heat
 	HeatInstance string `json:"heatInstance"`
@@ -210,15 +194,6 @@ type AutoscalingStatus struct {
 
 	// DatabaseHostname - Hostname for the database
 	DatabaseHostname string `json:"databaseHostname,omitempty"`
-
-	// PrometheusHost - Hostname for prometheus used for autoscaling
-	PrometheusHost string `json:"prometheusHostname,omitempty"`
-
-	// PrometheusPort - Port for prometheus used for autoscaling
-	PrometheusPort int32 `json:"prometheusPort,omitempty"`
-
-	// PrometheusTLS - Determines if TLS should be used for accessing prometheus
-	PrometheusTLS bool `json:"prometheusTLS,omitempty"`
 
 	// API endpoint
 	APIEndpoints map[string]string `json:"apiEndpoint,omitempty"`

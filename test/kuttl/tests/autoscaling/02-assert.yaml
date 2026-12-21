@@ -45,9 +45,6 @@ spec:
     - mountPath: /etc/aodh/aodh.conf.d/01-aodh-custom.conf
       name: config-data
       subPath: custom.conf
-    - mountPath: /etc/openstack/prometheus.yaml
-      name: config-data
-      subPath: prometheus.yaml
     - mountPath: /etc/my.cnf
       name: config-data
       subPath: my.cnf

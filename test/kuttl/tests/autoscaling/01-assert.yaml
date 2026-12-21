@@ -145,3 +145,19 @@ metadata:
   labels:
     service: aodh
   name: aodh
+---
+# Aodh discovers Aetos from the Keystone catalog (service type metric-storage)
+apiVersion: keystone.openstack.org/v1beta1
+kind: KeystoneService
+metadata:
+  name: aetos
+spec:
+  serviceName: aetos
+  serviceType: metric-storage
+---
+apiVersion: keystone.openstack.org/v1beta1
+kind: KeystoneEndpoint
+metadata:
+  name: aetos
+spec:
+  serviceName: aetos

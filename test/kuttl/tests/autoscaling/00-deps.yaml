@@ -1,0 +1,9 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      # Aodh always reaches Prometheus through Aetos, which runs as a sidecar
+      # of the MetricStorage Prometheus deployed by the Cluster Observability
+      # Operator.
+      oc apply -f deps/rhobs.yaml
+      until oc api-resources | grep -q rhobs; do sleep 1; done

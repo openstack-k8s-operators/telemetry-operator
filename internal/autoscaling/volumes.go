@@ -118,6 +118,13 @@ func getAPIVolumeMounts(customConfigKeys []string) []corev1.VolumeMount {
 }
 
 // getEvaluatorVolumeMounts - aodh-evaluator VolumeMounts
+//
+// No prometheus.yaml is mounted on purpose: the evaluator always reaches
+// metrics through Aetos, discovered from the Keystone catalog (service type
+// metric-storage). Without that file (or PROMETHEUS_* env vars)
+// python-observabilityclient has nothing to fall back to, so an unreachable
+// Aetos results in an error instead of a direct, unauthenticated Prometheus
+// connection.
 func getEvaluatorVolumeMounts(customConfigKeys []string) []corev1.VolumeMount {
 	vm := []corev1.VolumeMount{
 		{
@@ -130,12 +137,6 @@ func getEvaluatorVolumeMounts(customConfigKeys []string) []corev1.VolumeMount {
 			Name:      "config-data",
 			MountPath: "/etc/aodh/aodh.conf.d/01-aodh-custom.conf",
 			SubPath:   "custom.conf",
-			ReadOnly:  true,
-		},
-		{
-			Name:      "config-data",
-			MountPath: "/etc/openstack/prometheus.yaml",
-			SubPath:   "prometheus.yaml",
 			ReadOnly:  true,
 		},
 		{
@@ -173,26 +174,4 @@ func getWorkerVolumeMounts(customConfigKeys []string) []corev1.VolumeMount {
 	}
 	// custom-config files override the default file mounted at the same path
 	return utils.MergeCustomConfigMounts(vm, customConfigMounts(customConfigKeys))
-}
-
-// getCustomPrometheusCaVolume - Volume for CA certificate of user deployed Prometheus
-func getCustomPrometheusCaVolume(secretName string) corev1.Volume {
-	return corev1.Volume{
-		Name: "custom-prometheus-ca",
-		VolumeSource: corev1.VolumeSource{
-			Secret: &corev1.SecretVolumeSource{
-				SecretName: secretName,
-			},
-		},
-	}
-}
-
-// getCustomPrometheusCaVolumeMount - VolumeMount for CA certificate of user deployed Prometheus
-func getCustomPrometheusCaVolumeMount(fileName string) corev1.VolumeMount {
-	return corev1.VolumeMount{
-		Name:      "custom-prometheus-ca",
-		MountPath: CustomPrometheusCaCertFolderPath + fileName,
-		SubPath:   fileName,
-		ReadOnly:  true,
-	}
 }

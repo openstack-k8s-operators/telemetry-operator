@@ -1,3 +1,19 @@
+# Aodh requires Aetos: it is deployed by the MetricStorage that the Autoscaling
+# controller looks up by its well-known name.
+apiVersion: telemetry.openstack.org/v1beta1
+kind: MetricStorage
+metadata:
+  name: metric-storage
+spec:
+  dashboardsEnabled: false
+  monitoringStack:
+    alertingEnabled: false
+    scrapeInterval: 30s
+    storage:
+      strategy: ephemeral
+      retention: 24h
+  networkAttachments: []
+---
 apiVersion: telemetry.openstack.org/v1beta1
 kind: Autoscaling
 metadata:
