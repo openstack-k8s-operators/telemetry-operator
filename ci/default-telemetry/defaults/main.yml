@@ -1,6 +1,8 @@
 ---
 default_telemetry_no_coo_expected_logs:
   - "INFO	Controllers.MetricStorage	Can't own MonitoringStack resource"
+  # Without COO there is no Aetos, so Aodh waits for it (logged, not an error)
+  - "INFO	Controllers.Autoscaling	Aodh requires Aetos, not"
 default_telemetry_no_coo_expected_metricstorage_conditions: >-
   {{
     dict([
@@ -11,7 +13,7 @@ default_telemetry_no_coo_expected_metricstorage_conditions: >-
 default_telemetry_no_coo_expected_autoscaling_conditions: >-
   {{
     dict([
-      ["Ready", 'Setup complete']
+      ["Ready", 'Service config create error occurred aodh requires Aetos: Aetos KeystoneEndpoint openstack/aetos not found, Aetos is deployed by a Ready MetricStorage']
     ])
   }}
 default_telemetry_control_plane_name: controlplane

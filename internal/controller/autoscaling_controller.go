@@ -595,7 +595,10 @@ func (r *AutoscalingReconciler) reconcileNormal(
 	// configuration to fall back to, so wait until Aetos is registered.
 	//
 	if aetosErr := r.checkAetosReady(ctx, instance.Namespace); aetosErr != nil {
-		Log.Error(aetosErr, "Aodh requires Aetos, not (re)configuring Aodh until it is available")
+		// Expected while MetricStorage/Aetos is still being deployed (or when
+		// COO is missing), so not logged as an error: the condition carries
+		// the reason and the reconcile is requeued.
+		Log.Info("Aodh requires Aetos, not (re)configuring Aodh until it is available", "reason", aetosErr.Error())
 		instance.Status.Conditions.Set(condition.FalseCondition(
 			condition.ServiceConfigReadyCondition,
 			condition.ErrorReason,
@@ -1272,7 +1275,7 @@ func (r *AutoscalingReconciler) checkAetosReady(ctx context.Context, namespace s
 	err := r.Get(ctx, client.ObjectKey{Namespace: namespace, Name: metricstorage.AetosServiceName}, endpoint)
 	if err != nil {
 		if k8s_errors.IsNotFound(err) {
-			return fmt.Errorf("%w: Aetos KeystoneEndpoint %s/%s not found, enable metricStorage to deploy Aetos",
+			return fmt.Errorf("%w: Aetos KeystoneEndpoint %s/%s not found, Aetos is deployed by a Ready MetricStorage",
 				ErrAetosNotReady, namespace, metricstorage.AetosServiceName)
 		}
 		return fmt.Errorf("%w: unable to get Aetos KeystoneEndpoint %s/%s: %w",
