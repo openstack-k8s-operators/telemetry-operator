@@ -117,6 +117,11 @@ func (r *MetricStorageReconciler) GetLogger(ctx context.Context) logr.Logger {
 //+kubebuilder:rbac:groups=rabbitmq.openstack.org,resources=rabbitmqs,verbs=get;list;watch
 //+kubebuilder:rbac:groups=ovn.openstack.org,resources=ovnnorthds,verbs=get;list;watch
 //+kubebuilder:rbac:groups=observability.openshift.io,resources=uiplugins,verbs=get;list;watch;create;patch
+// COO authorizes writes to its CRs against a virtual API group with no CRDs behind it:
+// https://github.com/rhobs/observability-operator/blob/main/docs/user-guides/cr-authorization.md
+// "update" covers patches; reads and status writes need only the rules above.
+//+kubebuilder:rbac:groups=authorization.observability.openshift.io,resources=monitoringstacks,verbs=create;update
+//+kubebuilder:rbac:groups=authorization.observability.openshift.io,resources=prometheuses,verbs=update;delete
 //+kubebuilder:rbac:groups=core,resources=configmaps,verbs=get;list;watch;create;update;patch;delete
 //+kubebuilder:rbac:groups=core,resources=secrets,verbs=get;list;watch;create;update;patch
 //+kubebuilder:rbac:groups=core,resources=serviceaccounts,verbs=get;list;watch;create;update;patch
