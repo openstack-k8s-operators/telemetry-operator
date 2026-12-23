@@ -98,7 +98,7 @@
     name: telemetry-operator-multinode-default-telemetry
     parent: podified-multinode-edpm-deployment-crc
     dependencies:
-      - openstack-k8s-operators-content-provider
+      - openstack-s2i-content-provider
     description: |
       Deploy a default OpenStack with telemetry enabled, but without COO installed. Check that the telemetry-operator logs don't have any errors.
     extra-vars: &meta_content_extra_vars
@@ -240,7 +240,7 @@
     description: The jobs that run with s2i content on changes to telemetry-operator
     github-check:
       jobs:
-        - s2i-openstack-container-content-provider:
+        - openstack-s2i-content-provider:
             vars:
               s2i_ci_images:
                 - aodh/aodh-api
@@ -249,13 +249,11 @@
                 - cloudkitty/cloudkitty-api
         - s2i-deployment-test-telemetry:
             dependencies:
-              - openstack-k8s-operators-content-provider
-              - s2i-openstack-container-content-provider
+              - openstack-s2i-content-provider
         - functional-perses-tests-osp19:
             voting: false
             dependencies:
-              - openstack-k8s-operators-content-provider
-              - s2i-openstack-container-content-provider
+              - openstack-s2i-content-provider
             required-projects:
               - name: infrawatch/feature-verification-tests
                 override-checkout: master
@@ -270,13 +268,11 @@
               - ^ci/vars-autoscaling-tempest.yml
               - ^ci/vars-logging.yml
             dependencies:
-              - openstack-k8s-operators-content-provider
-              - s2i-openstack-container-content-provider
+              - openstack-s2i-content-provider
         - telemetry-operator-multinode-cloudkitty-rhoso-19:
             voting: true
             dependencies:
-              - openstack-k8s-operators-content-provider
-              - s2i-openstack-container-content-provider
+              - openstack-s2i-content-provider
 
 - project-template:
     name: telemetry-operator-s2i-component-jobs
@@ -328,9 +324,6 @@
       - telemetry-operator-s2i-testing
     github-check:
       jobs:
-        - openstack-k8s-operators-content-provider:
-            vars:
-              cifmw_install_yamls_sdk_version: v1.41.1
         - telemetry-operator-multinode-default-telemetry
         # it is required as feature-verification-tests have hard dependencies,
         # where it require to have that job to be executed.
