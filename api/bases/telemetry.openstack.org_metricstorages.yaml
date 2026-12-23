@@ -2196,6 +2196,91 @@ spec:
                     description: SecretName - holding the cert, key for the service
                     type: string
                 type: object
+              tracingStack:
+                description: |-
+                  TracingStack allows to deploy a Tempo tracing database (TempoStack).
+                  Tracing is deployed only when tracingStack.enabled is true.
+                  Requires the Tempo Operator.
+                nullable: true
+                properties:
+                  enabled:
+                    default: false
+                    description: Enabled - Whether a Tempo tracing database should
+                      be deployed and managed
+                    type: boolean
+                  jaegerQueryEnabled:
+                    default: true
+                    description: JaegerQueryEnabled enables the Jaeger query UI in
+                      the TempoStack query-frontend
+                    type: boolean
+                  nodeSelector:
+                    additionalProperties:
+                      type: string
+                    description: NodeSelector to target subset of worker nodes running
+                      the Tempo components
+                    type: object
+                  retention:
+                    default: 48h
+                    description: Retention defines how long traces are kept in the
+                      storage
+                    type: string
+                  storage:
+                    default:
+                      secret:
+                        name: tracing-tempo-s3
+                        type: s3
+                    description: Object storage configuration passed to the TempoStack
+                    properties:
+                      secret:
+                        description: |-
+                          Secret for object storage authentication.
+                          Name of a secret in the same namespace as the MetricStorage custom resource.
+                          Type needs to be one of: s3, azure, gcs
+                        properties:
+                          credentialMode:
+                            description: |-
+                              CredentialMode can be used to set the desired credential mode for authenticating with the object storage.
+                              If this is not set, then the operator tries to infer the credential mode from the provided secret and its
+                              own configuration.
+                            type: string
+                          name:
+                            description: Name of a secret in the namespace configured
+                              for object storage secrets.
+                            type: string
+                          type:
+                            description: Type of object storage that should be used
+                            type: string
+                        type: object
+                      tls:
+                        description: TLS configuration for reaching the object storage
+                          endpoint.
+                        properties:
+                          caKey:
+                            description: |-
+                              Key is the data key of a ConfigMap containing a CA certificate.
+                              It needs to be in the same namespace as the CloudKitty custom resource.
+                              If empty, it defaults to "service-ca.crt".
+                            type: string
+                          caName:
+                            description: |-
+                              CA is the name of a ConfigMap containing a CA certificate.
+                              It needs to be in the same namespace as the CloudKitty custom resource.
+                            type: string
+                        type: object
+                    type: object
+                  storageClassName:
+                    description: StorageClassName used for the Tempo persistent volumes
+                      (WAL)
+                    type: string
+                  storageSize:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    default: 10Gi
+                    description: StorageSize for the Tempo persistent volumes (WAL)
+                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                    x-kubernetes-int-or-string: true
+                type: object
             type: object
           status:
             description: MetricStorageStatus defines the observed state of MetricStorage
@@ -2266,6 +2351,14 @@ spec:
                   TLS patching to the new MonitoringStack WebTLSConfig API. Can be removed once
                   all deployments have upgraded past this version.
                 type: boolean
+              tracingOtlpGrpcEndpoint:
+                description: TracingOTLPGRPCEndpoint - in-cluster OTLP gRPC endpoint
+                  of the Tempo distributor
+                type: string
+              tracingOtlpHttpEndpoint:
+                description: TracingOTLPHTTPEndpoint - in-cluster OTLP HTTP endpoint
+                  of the Tempo distributor
+                type: string
             type: object
         type: object
     served: true

@@ -87,6 +87,9 @@ const (
 	// LoggingCLONamespaceReadyCondition Status=True condition which indicates if the cluster-logging-operator namespace is created
 	LoggingCLONamespaceReadyCondition condition.Type = "LoggingCLONamespaceReady"
 
+	// TempoStackReadyCondition Status=True condition which indicates if the MetricStorage TempoStack is ready
+	TempoStackReadyCondition condition.Type = "TempoStackReady"
+
 	DashboardPrometheusRuleReadyCondition condition.Type = "DashboardPrometheusRuleReady"
 
 	DashboardDatasourceReadyCondition condition.Type = "DashboardDatasourceReady"
@@ -354,6 +357,27 @@ const (
 	CloudKittyLokiStackReadyRunningMessage = "CloudKittyLokiStack in progress"
 	// CloudKittyLokiStackReadyRunningMessage
 	CloudKittyLokiStackUnableToOwnMessage = "Error occured when trying to own %s"
+
+	//
+	// TempoStackReady condition messages
+	//
+	// TempoStackReadyInitMessage
+	TempoStackReadyInitMessage = "TempoStack not created"
+
+	// TempoStackReadyMessage
+	TempoStackReadyMessage = "TempoStack ready for use"
+
+	// TempoStackReadyErrorMessage
+	TempoStackReadyErrorMessage = "TempoStack error occured %s"
+
+	// TempoStackReadyRunningMessage
+	TempoStackReadyRunningMessage = "TempoStack in progress"
+
+	// TempoStackUnableToOwnMessage
+	TempoStackUnableToOwnMessage = "Error occured when trying to own TempoStack: %s"
+
+	// TracingStackNotEnabledMessage
+	TracingStackNotEnabledMessage = "TracingStack was not enabled, so no actions required"
 
 	DashboardsNotEnabledMessage = "Dashboarding was not enabled, so no actions required"
 

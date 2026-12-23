@@ -18,11 +18,15 @@ package v1beta1
 
 import (
 	"fmt"
+	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/validation/field"
+	"k8s.io/utils/ptr"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 )
@@ -78,8 +82,36 @@ func (spec *MetricStorageSpecBase) Default() {
 		spec.MonitoringStack.Default()
 	}
 
+	if spec.TracingStack == nil {
+		spec.TracingStack = &TracingStack{}
+		// Set JaegerQueryEnabled to true here as the empty value means false
+		// and we don't have a way of distinguishing if the value was left
+		// empty or set to false by the user in spec.TracingStack.Default()
+		spec.TracingStack.JaegerQueryEnabled = true
+	}
+	spec.TracingStack.Default()
+
 	// NOTE: ApplicationCredentialSecret is NOT defaulted here.
 	// AppCred is opt-in: only used when explicitly configured by the user.
+}
+
+// Default - set defaults for the TracingStack field
+func (ts *TracingStack) Default() {
+	if ts.Enabled == nil {
+		ts.Enabled = ptr.To(false)
+	}
+	if ts.Storage.Secret.Name == "" {
+		ts.Storage.Secret.Name = "tracing-tempo-s3"
+	}
+	if ts.Storage.Secret.Type == "" {
+		ts.Storage.Secret.Type = "s3"
+	}
+	if ts.StorageSize.IsZero() {
+		ts.StorageSize = resource.MustParse("10Gi")
+	}
+	if ts.Retention.Duration == 0 {
+		ts.Retention = metav1.Duration{Duration: 48 * time.Hour}
+	}
 }
 
 // SetDefaultRouteAnnotations sets HAProxy timeout values of the route
