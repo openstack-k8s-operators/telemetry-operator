@@ -18,12 +18,9 @@ package v1beta1
 
 import (
 	"context"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	telemetryv1beta1 "github.com/openstack-k8s-operators/telemetry-operator/api/v1beta1"
@@ -35,7 +32,7 @@ var metricstoragelog = logf.Log.WithName("metricstorage-resource")
 
 // SetupMetricStorageWebhookWithManager registers the webhook for MetricStorage in the manager.
 func SetupMetricStorageWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&telemetryv1beta1.MetricStorage{}).
+	return ctrl.NewWebhookManagedBy(mgr, &telemetryv1beta1.MetricStorage{}).
 		WithValidator(&MetricStorageCustomValidator{}).
 		WithDefaulter(&MetricStorageCustomDefaulter{}).
 		Complete()
@@ -52,15 +49,10 @@ type MetricStorageCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &MetricStorageCustomDefaulter{}
+var _ admission.Defaulter[*telemetryv1beta1.MetricStorage] = &MetricStorageCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind MetricStorage.
-func (d *MetricStorageCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	metricstorage, ok := obj.(*telemetryv1beta1.MetricStorage)
-
-	if !ok {
-		return fmt.Errorf("%w: expected an MetricStorage object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *MetricStorageCustomDefaulter) Default(_ context.Context, metricstorage *telemetryv1beta1.MetricStorage) error {
 	metricstoragelog.Info("Defaulting for MetricStorage", "name", metricstorage.GetName())
 
 	// Call the Default method on the MetricStorage type
@@ -83,14 +75,10 @@ type MetricStorageCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &MetricStorageCustomValidator{}
+var _ admission.Validator[*telemetryv1beta1.MetricStorage] = &MetricStorageCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type MetricStorage.
-func (v *MetricStorageCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	metricstorage, ok := obj.(*telemetryv1beta1.MetricStorage)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a MetricStorage object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *MetricStorageCustomValidator) ValidateCreate(_ context.Context, metricstorage *telemetryv1beta1.MetricStorage) (admission.Warnings, error) {
 	metricstoragelog.Info("Validation for MetricStorage upon creation", "name", metricstorage.GetName())
 
 	// Call the ValidateCreate method on the MetricStorage type
@@ -98,11 +86,7 @@ func (v *MetricStorageCustomValidator) ValidateCreate(_ context.Context, obj run
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type MetricStorage.
-func (v *MetricStorageCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	metricstorage, ok := newObj.(*telemetryv1beta1.MetricStorage)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a MetricStorage object for the newObj but got %T", ErrUnexpectedObjectType, newObj)
-	}
+func (v *MetricStorageCustomValidator) ValidateUpdate(_ context.Context, oldObj, metricstorage *telemetryv1beta1.MetricStorage) (admission.Warnings, error) {
 	metricstoragelog.Info("Validation for MetricStorage upon update", "name", metricstorage.GetName())
 
 	// Call the ValidateUpdate method on the MetricStorage type
@@ -110,11 +94,7 @@ func (v *MetricStorageCustomValidator) ValidateUpdate(_ context.Context, oldObj,
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type MetricStorage.
-func (v *MetricStorageCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	metricstorage, ok := obj.(*telemetryv1beta1.MetricStorage)
-	if !ok {
-		return nil, fmt.Errorf("%w: expected a MetricStorage object but got %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *MetricStorageCustomValidator) ValidateDelete(_ context.Context, metricstorage *telemetryv1beta1.MetricStorage) (admission.Warnings, error) {
 	metricstoragelog.Info("Validation for MetricStorage upon deletion", "name", metricstorage.GetName())
 
 	// Call the ValidateDelete method on the MetricStorage type
