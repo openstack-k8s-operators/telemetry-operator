@@ -39,12 +39,6 @@ const (
 	// AodhAPIPort -
 	AodhAPIPort = 8042
 
-	// CustomPrometheusCaCertFolderPath -
-	CustomPrometheusCaCertFolderPath = "/etc/pki/ca-trust/extracted/pem/"
-
-	// PrometheusEndpointSecret is the name of the secret containing Prometheus endpoint configuration
-	PrometheusEndpointSecret = "metric-storage-prometheus-endpoint"
-
 	// ACConsumerFinalizer is added to AC secrets that autoscaling (Aodh) is actively consuming
 	ACConsumerFinalizer = "openstack.org/autoscaling-ac-consumer"
 

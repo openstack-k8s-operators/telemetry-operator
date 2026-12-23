@@ -14,9 +14,15 @@ The target topology for this test is:
    - aodh-listener
 3. Keystone integration (KeystoneService and KeystoneEndpoint)
 4. Internal and public service endpoints
+5. one MetricStorage object (`metric-storage`) providing Aetos, the
+   Keystone-authenticated Prometheus proxy. Aodh has no direct Prometheus
+   configuration: the evaluator discovers Aetos from the Keystone catalog
+   (service type `metric-storage`), and the Autoscaling controller waits for the
+   `aetos` KeystoneEndpoint to be ready before configuring Aodh.
 
 The autoscaling test steps cover:
-- Basic deployment with password-based authentication
+- Installing the Cluster Observability Operator (needed by MetricStorage)
+- Basic deployment with password-based authentication, behind Aetos
 - Custom configuration mounting
 - Application credential authentication
 - Application credential rotation
@@ -31,6 +37,8 @@ As a prerequisite for this test, we assume:
 4. an existing `RabbitMQ` cluster in the target namespace
 5. an existing `Heat` instance in the target namespace
 6. a running `telemetry-operator` deployed in the cluster
+7. the Cluster Observability Operator, installed by step `00-deps.yaml`
+   (`deps/rhobs.yaml`), and an `AetosPassword` key in `osp-secret`
 
 These resources are deployed via the `deps/` directory using kustomize.
 

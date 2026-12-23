@@ -22,11 +22,9 @@ import (
 	"fmt"
 	"maps"
 	"sort"
-	"strconv"
 	"time"
 
 	"github.com/openstack-k8s-operators/telemetry-operator/internal/metricstorage"
-	telemetry "github.com/openstack-k8s-operators/telemetry-operator/internal/telemetry"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -105,6 +103,7 @@ func (r *AutoscalingReconciler) GetLogger(ctx context.Context) logr.Logger {
 // +kubebuilder:rbac:groups=mariadb.openstack.org,resources=mariadbaccounts/finalizers,verbs=update;patch
 // +kubebuilder:rbac:groups=memcached.openstack.org,resources=memcacheds,verbs=get;list;watch;
 // +kubebuilder:rbac:groups=heat.openstack.org,resources=heats,verbs=get;list;watch;
+// +kubebuilder:rbac:groups=telemetry.openstack.org,resources=metricstorages,verbs=get;list;watch
 // service account, role, rolebinding
 // +kubebuilder:rbac:groups="",resources=serviceaccounts,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups="rbac.authorization.k8s.io",resources=roles,verbs=get;list;watch;create;update;patch
@@ -591,58 +590,22 @@ func (r *AutoscalingReconciler) reconcileNormal(
 	// run check TransportURL secret - end
 
 	//
-	// Get correct prometheus host, port and if TLS should be used
-	// NOTE: Always do this before calling the generateServiceConfig to get the newest values in the ServiceConfig
+	// Aodh always reaches Prometheus through Aetos, which the evaluator
+	// discovers from the Keystone catalog. There is no direct Prometheus
+	// configuration to fall back to, so wait until Aetos is registered.
 	//
-	prometheusEndpointSecret := &corev1.Secret{}
-	err = r.Get(ctx, client.ObjectKey{
-		Name:      autoscaling.PrometheusEndpointSecret,
-		Namespace: instance.Namespace,
-	}, prometheusEndpointSecret)
-	if err != nil {
-		Log.Info("Prometheus Endpoint Secret not found")
-	}
-
-	if instance.Spec.PrometheusHost == "" {
-		if prometheusEndpointSecret.Data != nil {
-			instance.Status.PrometheusHost = string(prometheusEndpointSecret.Data[metricstorage.PrometheusHost])
-		}
-	} else {
-		instance.Status.PrometheusHost = instance.Spec.PrometheusHost
-	}
-	if instance.Spec.PrometheusPort == 0 {
-		if prometheusEndpointSecret.Data != nil {
-			port, err := strconv.Atoi(string(prometheusEndpointSecret.Data[metricstorage.PrometheusPort]))
-			if err != nil {
-				return ctrlResult, err
-			}
-			if port < 0 || port > 65535 {
-				return ctrlResult, fmt.Errorf("%w: %d", telemetry.ErrInvalidPortNumber, port)
-			}
-			instance.Status.PrometheusPort = int32(port) //nolint:gosec // G109: Port validated to be within valid range
-		}
-	} else {
-		instance.Status.PrometheusPort = instance.Spec.PrometheusPort
-	}
-	if instance.Spec.PrometheusHost == "" {
-		// We're using MetricStorage for Prometheus. Set TLS accordingly
-		metricStorage := &telemetryv1.MetricStorage{}
-		err := r.Get(ctx, client.ObjectKey{
-			Namespace: instance.Namespace,
-			Name:      telemetryv1.DefaultServiceName,
-		}, metricStorage)
-		if err != nil {
-			instance.Status.Conditions.Set(condition.FalseCondition(
-				condition.ServiceConfigReadyCondition,
-				condition.ErrorReason,
-				condition.SeverityWarning,
-				condition.ServiceConfigReadyErrorMessage,
-				err.Error()))
-		}
-		instance.Status.PrometheusTLS = metricStorage.Spec.PrometheusTLS.Enabled()
-	} else {
-		// We're using user-deployed Prometheus. Set TLS based on PrometheusTLSCaCertSecret
-		instance.Status.PrometheusTLS = instance.Spec.PrometheusTLSCaCertSecret != nil
+	if aetosErr := r.checkAetosReady(ctx, instance.Namespace); aetosErr != nil {
+		// Expected while MetricStorage/Aetos is still being deployed (or when
+		// COO is missing), so not logged as an error: the condition carries
+		// the reason and the reconcile is requeued.
+		Log.Info("Aodh requires Aetos, not (re)configuring Aodh until it is available", "reason", aetosErr.Error())
+		instance.Status.Conditions.Set(condition.FalseCondition(
+			condition.ServiceConfigReadyCondition,
+			condition.ErrorReason,
+			condition.SeverityWarning,
+			condition.ServiceConfigReadyErrorMessage,
+			aetosErr.Error()))
+		return ctrl.Result{RequeueAfter: time.Duration(10) * time.Second}, nil
 	}
 
 	db, result, err := r.ensureDB(ctx, helper, instance)
@@ -949,18 +912,6 @@ func (r *AutoscalingReconciler) generateServiceConfig(
 		Log.Info("Using ApplicationCredentials auth", "secret", instance.Spec.Aodh.Auth.ApplicationCredentialSecret)
 	}
 
-	prometheusParams := map[string]any{
-		"Host": instance.Status.PrometheusHost,
-		"Port": instance.Status.PrometheusPort,
-		"TLS":  instance.Status.PrometheusTLS,
-	}
-	if instance.Spec.PrometheusTLSCaCertSecret != nil {
-		prometheusParams["CaCert"] = autoscaling.CustomPrometheusCaCertFolderPath + instance.Spec.PrometheusTLSCaCertSecret.Key
-	} else {
-		prometheusParams["CaCert"] = tls.DownstreamTLSCABundlePath
-	}
-	templateParameters["Prometheus"] = prometheusParams
-
 	httpdVhostConfig := map[string]any{}
 	for _, endpt := range []service.Endpoint{service.EndpointInternal, service.EndpointPublic} {
 		endptConfig := map[string]any{}
@@ -1157,32 +1108,27 @@ func (r *AutoscalingReconciler) SetupWithManager(ctx context.Context, mgr ctrl.M
 		}
 		return nil
 	}
-	prometheusEndpointFn := func(_ context.Context, o client.Object) []reconcile.Request {
-		result := []reconcile.Request{}
-
-		// get all autoscaling CRs
-		autoscalings := &telemetryv1.AutoscalingList{}
-		listOpts := []client.ListOption{
-			client.InNamespace(o.GetNamespace()),
-		}
-		if err := r.List(context.Background(), autoscalings, listOpts...); err != nil {
-			Log.Error(err, "Unable to retrieve Autoscaling CRs %w")
+	// Aodh reaches metrics only through the Aetos sidecar of the
+	// metric-storage MetricStorage, so reconcile every Autoscaling in the
+	// namespace when that MetricStorage (and its Aetos conditions) changes.
+	metricStorageFn := func(_ context.Context, o client.Object) []reconcile.Request {
+		if o.GetName() != telemetryv1.DefaultServiceName {
 			return nil
 		}
 
-		for _, cr := range autoscalings.Items {
-			if cr.Spec.PrometheusHost == "" {
-				// the autoscaling is using PrometheusEndpoint secret for metrics
-				if o.GetName() == autoscaling.PrometheusEndpointSecret {
-					name := client.ObjectKey{
-						Namespace: o.GetNamespace(),
-						Name:      cr.Name,
-					}
-					Log.Info(fmt.Sprintf("Secret %s is used by Autoscaling CR %s", o.GetName(), cr.Name))
-					result = append(result, reconcile.Request{NamespacedName: name})
-				}
-			}
+		autoscalings := &telemetryv1.AutoscalingList{}
+		if err := r.List(context.Background(), autoscalings, client.InNamespace(o.GetNamespace())); err != nil {
+			Log.Error(err, "Unable to retrieve Autoscaling CRs")
+			return nil
+		}
 
+		result := []reconcile.Request{}
+		for _, cr := range autoscalings.Items {
+			Log.Info(fmt.Sprintf("MetricStorage %s (Aetos) is used by Autoscaling CR %s", o.GetName(), cr.Name))
+			result = append(result, reconcile.Request{NamespacedName: client.ObjectKey{
+				Namespace: o.GetNamespace(),
+				Name:      cr.Name,
+			}})
 		}
 		if len(result) > 0 {
 			return result
@@ -1297,8 +1243,9 @@ func (r *AutoscalingReconciler) SetupWithManager(ctx context.Context, mgr ctrl.M
 			handler.EnqueueRequestsFromMapFunc(r.findObjectsForSrc),
 			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{}),
 		).
-		Watches(&corev1.Secret{},
-			handler.EnqueueRequestsFromMapFunc(prometheusEndpointFn)).
+		Watches(&telemetryv1.MetricStorage{},
+			handler.EnqueueRequestsFromMapFunc(metricStorageFn),
+			builder.WithPredicates(predicate.ResourceVersionChangedPredicate{})).
 		Watches(&topologyv1.Topology{},
 			handler.EnqueueRequestsFromMapFunc(r.findObjectsForSrc),
 			builder.WithPredicates(predicate.GenerationChangedPredicate{})).
@@ -1311,6 +1258,34 @@ func (r *AutoscalingReconciler) SetupWithManager(ctx context.Context, mgr ctrl.M
 		Watches(&corev1.ConfigMap{},
 			util.WatchDefaultTemplateConfigMap(r.Client, &telemetryv1.Autoscaling{})).
 		Complete(r)
+}
+
+// ErrAetosNotReady is returned when the Aetos endpoint Aodh relies on is not
+// (yet) available.
+var ErrAetosNotReady = errors.New("aodh requires Aetos")
+
+// checkAetosReady returns nil once Aetos is registered in Keystone, i.e. once
+// the Aodh evaluator can discover it from the catalog (service type
+// metric-storage). Aodh has no direct Prometheus configuration, so it must not
+// be (re)configured before. The KeystoneEndpoint is created by the
+// MetricStorage controller with a fixed name, whatever the MetricStorage is
+// called.
+func (r *AutoscalingReconciler) checkAetosReady(ctx context.Context, namespace string) error {
+	endpoint := &keystonev1.KeystoneEndpoint{}
+	err := r.Get(ctx, client.ObjectKey{Namespace: namespace, Name: metricstorage.AetosServiceName}, endpoint)
+	if err != nil {
+		if k8s_errors.IsNotFound(err) {
+			return fmt.Errorf("%w: Aetos KeystoneEndpoint %s/%s not found, Aetos is deployed by a Ready MetricStorage",
+				ErrAetosNotReady, namespace, metricstorage.AetosServiceName)
+		}
+		return fmt.Errorf("%w: unable to get Aetos KeystoneEndpoint %s/%s: %w",
+			ErrAetosNotReady, namespace, metricstorage.AetosServiceName, err)
+	}
+	if !endpoint.IsReady() {
+		return fmt.Errorf("%w: Aetos KeystoneEndpoint %s/%s is not ready",
+			ErrAetosNotReady, namespace, metricstorage.AetosServiceName)
+	}
+	return nil
 }
 
 func (r *AutoscalingReconciler) findObjectsForSrc(ctx context.Context, src client.Object) []reconcile.Request {

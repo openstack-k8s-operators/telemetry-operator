@@ -78,10 +78,6 @@ spec:
           name: config-data
           readOnly: true
           subPath: custom.conf
-        - mountPath: /etc/openstack/prometheus.yaml
-          name: config-data
-          readOnly: true
-          subPath: prometheus.yaml
         - mountPath: /etc/my.cnf
           name: config-data
           readOnly: true
