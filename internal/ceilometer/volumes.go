@@ -99,6 +99,12 @@ func getCentralVolumeMounts(customConfigKeys []string) []corev1.VolumeMount {
 	vm := []corev1.VolumeMount{
 		{
 			Name:      "config-data",
+			MountPath: "/etc/ceilometer/pollsters.d/instance-status.yaml",
+			SubPath:   "instance-status.yaml",
+			ReadOnly:  true,
+		},
+		{
+			Name:      "config-data",
 			MountPath: "/etc/ceilometer/ceilometer.conf",
 			SubPath:   "ceilometer.conf",
 			ReadOnly:  true,

@@ -1,0 +1,49 @@
+---
+# Nova API state, independent of libvirt power state.
+# Strings from nova, integers our own
+# https://github.com/openstack/nova/blob/537169caed784eea5f84c4d4f4de0e621f9db870/nova/api/openstack/common.py#L44
+- name: instance.status
+  namespaces: central
+  sample_type: gauge
+  unit: instance
+  endpoint_type: compute
+  url_path: /v2.1/servers/detail?all_tenants=true
+  response_entries_key: servers
+  next_sample_url_attribute: "servers_links | next((link['href'] for link in value if link.get('rel') == 'next'), None)"
+  value_attribute: status
+  value_mapping:
+    UNKNOWN: 0
+    ACTIVE: 1
+    BUILD: 2
+    SHUTOFF: 3
+    VERIFY_RESIZE: 4
+    PAUSED: 5
+    SUSPENDED: 6
+    RESCUE: 7
+    ERROR: 8
+    DELETED: 9
+    SOFT_DELETED: 10
+    SHELVED: 11
+    SHELVED_OFFLOADED: 12
+    REBOOT: 13
+    HARD_REBOOT: 14
+    PASSWORD: 15
+    REBUILD: 16
+    MIGRATING: 17
+    RESIZE: 18
+    REVERT_RESIZE: 19
+  default_value: 0
+  timeout: 30
+  resource_id_attribute: id
+  project_id_attribute: tenant_id
+  user_id_attribute: user_id
+  # Optional fields must remain safe for unscheduled/failed instances.
+  preserve_mapped_metadata: false
+  metadata_fields:
+    - ". | value.get('name') or ''"
+    - ". | value.get('OS-EXT-SRV-ATTR:instance_name') or ''"
+    - ". | value.get('hostId') or ''"
+  metadata_mapping:
+    ". | value.get('name') or ''": display_name
+    ". | value.get('OS-EXT-SRV-ATTR:instance_name') or ''": name
+    ". | value.get('hostId') or ''": host
